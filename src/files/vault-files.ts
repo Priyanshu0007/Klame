@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { Image as CachedImage } from 'expo-image';
 import PdfPages from 'pdf-pages';
-import { Image } from 'react-native';
+import { Image, Platform } from 'react-native';
 
 import type { VaultDocument } from '@/store/types';
 
@@ -53,15 +54,32 @@ export function removeDocumentFiles({ id, file, page }: VaultDocument) {
   if (drawn.exists) drawn.delete();
 }
 
-/** Removes copies made for previews, sharing and drawn pages. */
+/** Removes every copy: drawn pages, and those made for picking, previews and sharing. */
 export function clearCopies() {
-  for (const name of ['pages', 'previews', 'share', 'DocumentPicker']) {
-    const copies = new Directory(Paths.cache, name);
-    if (copies.exists) copies.delete();
+  clearTemporaryCopies();
+  clearCache('pages');
+  void CachedImage.clearMemoryCache();
+}
+
+/** Removes copies made for picking, previews and sharing. */
+export function clearTemporaryCopies() {
+  ['previews', 'share', 'DocumentPicker'].forEach(clearCache);
+  // iOS keeps its own copy of every picked file in `tmp/<app id>-Inbox`.
+  const temporary = new Directory(Paths.document.parentDirectory, 'tmp');
+  if (Platform.OS !== 'ios' || !temporary.exists) return;
+  for (const entry of temporary.list()) {
+    if (entry instanceof Directory && entry.name.endsWith('-Inbox')) entry.delete();
   }
 }
 
+function clearCache(name: string) {
+  const copies = new Directory(Paths.cache, name);
+  if (copies.exists) copies.delete();
+}
+
+/** At launch, removes what an interrupted import or an earlier share left behind. */
 export function sweepOrphans(documents: VaultDocument[]) {
+  clearTemporaryCopies();
   const onDisk = folders.flatMap((name) =>
     new Directory(Paths.document, name).list().map((entry) => `${name}/${entry.name}`)
   );

@@ -9,7 +9,7 @@ import { PagePreview } from '@/components/page-image';
 import { Sheet } from '@/components/sheet';
 import { importDocuments, type PickedFile } from '@/files/import-documents';
 import { pickFiles, previewPicked } from '@/files/pick-files';
-import { importDeps } from '@/files/vault-files';
+import { clearTemporaryCopies, importDeps } from '@/files/vault-files';
 import { useAppDispatch, useAppSelector, useAppStore } from '@/store';
 import { selectDocuments, selectFolders } from '@/store/selectors';
 import { documentsAdded } from '@/store/vault-slice';
@@ -44,6 +44,7 @@ export function useAddFiles(intoFolder?: string) {
     const result = await importDocuments(files, target, existing, importDeps);
     if (result.added.length > 0) dispatch(documentsAdded(result.added));
     setImporting(false);
+    clearTemporaryCopies();
     setFailed(result.failed);
     setStep(result.failed.length > 0 ? 'failed' : 'closed');
     void notificationAsync(

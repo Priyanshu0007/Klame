@@ -8,6 +8,9 @@ import { pageTransition, paper, radius } from '@/theme';
 
 import { useSharedTag } from './shared-screen';
 
+// Every image here uses `cachePolicy="memory"`: the files are already on the phone, and a disk cache
+// would keep copies of papers after they are deleted.
+
 /** Shown for files whose first page cannot be drawn, such as locked PDFs. */
 const plainPage = require('@/assets/images/plain-page.png');
 
@@ -27,6 +30,7 @@ type Props = {
 export function SharedPageImage({ document, width, full }: Props) {
   return (
     <AnimatedImage
+      cachePolicy="memory"
       sharedTransitionTag={useSharedTag('doc-page', document.id)}
       sharedTransitionStyle={pageTransition}
       source={document.page ? { uri: fileUri(document.page) } : plainPage}
@@ -52,6 +56,7 @@ export function PagePreview({ uri, style }: PreviewProps) {
   return (
     <View style={[styles.preview, style]}>
       <Image
+        cachePolicy="memory"
         source={uri ? { uri } : plainPage}
         contentFit="cover"
         contentPosition="top"

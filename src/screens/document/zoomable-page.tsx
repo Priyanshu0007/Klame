@@ -154,6 +154,7 @@ export function ZoomablePage({ document, index, frame, onZoomChange, onDismiss }
           {index === 0 && <SharedPageImage document={document} width={frame.width} full />}
           {(index > 0 || sharp) && uri && (
             <Image
+              cachePolicy="memory"
               source={{ uri }}
               contentFit={index === 0 ? 'cover' : 'contain'}
               contentPosition={index === 0 ? 'top' : 'center'}
