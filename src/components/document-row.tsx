@@ -1,0 +1,165 @@
+import { useRouter, type Href } from 'expo-router';
+import { useRef } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
+
+import { useAppDispatch, useAppSelector } from '@/store';
+import { selectFolder } from '@/store/selectors';
+import type { VaultDocument } from '@/store/types';
+import { documentRemoved } from '@/store/vault-slice';
+import { rowPageWidth, space, useColors } from '@/theme';
+import { formatDate, formatSize } from '@/utils/format';
+
+import { AppText } from './app-text';
+import { FolderMark } from './folder-mark';
+import { Icon, type IconName } from './icon';
+import { SharedPageImage } from './page-image';
+import { useTab } from './shared-screen';
+
+type Props = {
+  document: VaultDocument;
+  /** Shows which folder the file is in, on screens that mix folders. */
+  showFolder?: boolean;
+  /** Colour of the list behind the row. The row covers its swipe actions with it. */
+  background: string;
+  onMove: (document: VaultDocument) => void;
+};
+
+/** A file in a list. Swiping left offers Move and Delete. */
+export function DocumentRow({ document, showFolder, background, onMove }: Props) {
+  const colors = useColors();
+  const open = useOpenDocument();
+  const dispatch = useAppDispatch();
+  const swipeable = useRef<SwipeableMethods>(null);
+
+  const move = () => {
+    swipeable.current?.close();
+    onMove(document);
+  };
+  const remove = () =>
+    confirmDelete(document, () => dispatch(documentRemoved(document.id)), () =>
+      swipeable.current?.close()
+    );
+
+  return (
+    <ReanimatedSwipeable
+      ref={swipeable}
+      friction={1.6}
+      rightThreshold={56}
+      overshootRight={false}
+      renderRightActions={() => (
+        // Screen readers get the same two actions on the row itself.
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.actions}>
+          <SwipeAction icon="move" label="Move" color={colors.ink} fill={colors.line} onPress={move} />
+          <SwipeAction
+            icon="delete"
+            label="Delete"
+            color={colors.panel}
+            fill={colors.danger}
+            onPress={remove}
+          />
+        </View>
+      )}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityActions={[
+          { name: 'move', label: 'Move' },
+          { name: 'delete', label: 'Delete' },
+        ]}
+        onAccessibilityAction={({ nativeEvent }) =>
+          nativeEvent.actionName === 'move' ? move() : remove()
+        }
+        onPress={() => open(document.id)}
+        style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.line : background }]}>
+        <SharedPageImage document={document} width={rowPageWidth} />
+        <View style={styles.text}>
+          <AppText variant="rowName" numberOfLines={2}>
+            {document.name}
+          </AppText>
+          {showFolder ? (
+            <FolderLabel folderId={document.folderId} />
+          ) : (
+            <AppText variant="meta" tone="inkSecondary">
+              {formatDate(document.addedAt)}, {formatSize(document.size)}
+            </AppText>
+          )}
+        </View>
+      </Pressable>
+    </ReanimatedSwipeable>
+  );
+}
+
+export function FolderLabel({ folderId }: { folderId: string }) {
+  const folder = useAppSelector((state) => selectFolder(state, folderId));
+  if (!folder) return null;
+  return (
+    <View style={styles.folder}>
+      <FolderMark color={folder.color} size={15} />
+      <AppText variant="meta" tone="inkSecondary" numberOfLines={1} style={styles.folderName}>
+        {folder.name}
+      </AppText>
+    </View>
+  );
+}
+
+/** Opens a document on top of the current tab, so its page can grow out of the list. */
+export function useOpenDocument() {
+  const tab = useTab();
+  const router = useRouter();
+  return (id: string) => router.navigate(`/${tab}/document/${id}` as Href);
+}
+
+export function confirmDelete(document: VaultDocument, onDelete: () => void, onCancel?: () => void) {
+  Alert.alert(
+    `Delete “${document.name}”?`,
+    'There is no other copy in Klame. This cannot be undone.',
+    [
+      { text: 'Cancel', style: 'cancel', onPress: onCancel },
+      { text: 'Delete', style: 'destructive', onPress: onDelete },
+    ],
+    { cancelable: true, onDismiss: onCancel }
+  );
+}
+
+type SwipeActionProps = {
+  icon: IconName;
+  label: string;
+  color: string;
+  fill: string;
+  onPress: () => void;
+};
+
+function SwipeAction({ icon, label, color, fill, onPress }: SwipeActionProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.action, { backgroundColor: fill }]}>
+      <Icon name={icon} color={color} />
+      <AppText variant="meta" style={{ color }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    minHeight: 88,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.lg,
+    paddingHorizontal: space.xl,
+    paddingVertical: 10,
+  },
+  text: { flex: 1, gap: 2 },
+  folder: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  folderName: { flexShrink: 1 },
+  actions: { flexDirection: 'row' },
+  action: { width: 84, alignItems: 'center', justifyContent: 'center', gap: space.xs },
+});
