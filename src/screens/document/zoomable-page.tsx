@@ -65,6 +65,16 @@ export function ZoomablePage({ document, index, frame, onZoomChange, onDismiss }
     start.set({ x: x.get(), y: y.get(), scale: scale.get() });
   };
 
+  // Claims the touch as soon as a second finger lands. Without it, Android's page list takes the
+  // first finger's sideways movement and turns the page before the pinch is recognised.
+  const twoFingers = Gesture.Manual()
+    .onTouchesDown((event, manager) => {
+      if (event.numberOfTouches > 1) manager.activate();
+    })
+    .onTouchesUp((event, manager) => {
+      if (event.numberOfTouches === 0) manager.end();
+    });
+
   const pinch = Gesture.Pinch()
     .onStart((event) => {
       rememberStart();
@@ -143,7 +153,7 @@ export function ZoomablePage({ document, index, frame, onZoomChange, onDismiss }
   };
 
   return (
-    <GestureDetector gesture={Gesture.Simultaneous(pinch, drag, pullDown, doubleTap)}>
+    <GestureDetector gesture={Gesture.Simultaneous(twoFingers, pinch, drag, pullDown, doubleTap)}>
       <View
         accessible
         accessibilityRole="image"

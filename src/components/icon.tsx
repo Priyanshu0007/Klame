@@ -4,6 +4,7 @@ const symbols = {
   add: { ios: 'plus', android: 'add' },
   back: { ios: 'chevron.left', android: 'arrow_back' },
   check: { ios: 'checkmark', android: 'check' },
+  close: { ios: 'xmark', android: 'close' },
   delete: { ios: 'trash', android: 'delete' },
   edit: { ios: 'pencil', android: 'edit' },
   folder: { ios: 'folder', android: 'folder' },

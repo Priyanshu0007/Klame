@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { Platform } from 'react-native';
 
 import { SharedScreen, TabProvider } from '@/components/shared-screen';
 import { useColors } from '@/theme';
@@ -23,7 +24,12 @@ export default function TabStack({ segment }: { segment: string }) {
         {segment === '(search)' && (
           <Stack.Screen
             name="search"
-            options={{ headerShown: true, title: 'Search', headerTransparent: false }}
+            options={{
+              // iOS puts its search bar in the header; Android's screen has its own field.
+              headerShown: Platform.OS === 'ios',
+              title: 'Search',
+              headerTransparent: false,
+            }}
           />
         )}
       </Stack>

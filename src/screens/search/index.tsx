@@ -1,6 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
-import { Stack } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
+import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { DocumentRow } from '@/components/document-row';
@@ -12,8 +13,11 @@ import type { VaultDocument } from '@/store/types';
 import { space, useColors } from '@/theme';
 import { countLabel } from '@/utils/format';
 
+import { SearchBar } from './search-bar';
+
 export function Search() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   // Typing stays smooth while a long list of results catches up.
   const query = useDeferredValue(text.trim());
@@ -22,13 +26,7 @@ export function Search() {
 
   return (
     <>
-      <Stack.SearchBar
-        placeholder="File or folder name"
-        autoCapitalize="none"
-        hideWhenScrolling={false}
-        onChangeText={(event) => setText(event.nativeEvent.text)}
-        onCancelButtonPress={() => setText('')}
-      />
+      <SearchBar value={text} onChangeText={setText} />
       <FlashList
         data={results}
         keyExtractor={(document) => document.id}
@@ -36,7 +34,10 @@ export function Search() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         style={{ backgroundColor: colors.ground }}
-        contentContainerStyle={{ paddingBottom: space.xxxl }}
+        contentContainerStyle={{
+          // iOS already keeps the list clear of the tab bar.
+          paddingBottom: Platform.OS === 'android' ? insets.bottom + 72 : space.xxxl,
+        }}
         ListHeaderComponent={
           results.length > 0 ? (
             <AppText
