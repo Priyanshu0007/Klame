@@ -29,7 +29,7 @@ Approved by the user on 2026-12-24, with "use best design skills and follow exis
 - Follows the filing drawer design language: ink actions, white paper, no new accent colour. The camera is dark in both modes, because it is a viewfinder.
 - The outline, handles and magnifier move on the UI thread. Finding a page never blocks the preview.
 - Reduced motion replaces movement with a fade. Every control has a label and is at least 48 points. The edge handles can be moved by assistive technology.
-- Everything stays on the phone. Pictures waiting to be saved live in the cache and are removed on save, on discard and at the next launch.
+- Everything stays on the phone. Pictures waiting to be saved are removed on save, on discard and at the next launch. They are not kept in the cache, because Android empties it when the phone is full.
 - A failed save keeps the pages, so nothing has to be scanned again.
 
 ## Approaches

@@ -18,7 +18,7 @@
 - iOS and Android, development build only. `ios/` and `android/` are generated and not committed.
 - Colours, type, spacing and motion come only from `src/theme`. No new accent colour.
 - Camera permission is requested only after "Scan with camera". No microphone, photo library or location permission.
-- Unsaved pictures live in `Paths.cache/scan` and are never written to MMKV.
+- Unsaved pictures live in `Paths.document/scan`, not the cache, and are never written to MMKV.
 - Everything that follows a finger or a frame runs on the UI thread. No `setState` per frame.
 - Every control is at least 48 points and has a label. Reduced motion fades.
 - Kebab-case file names. Routes only in `src/app`. Tests sit beside the code they cover.

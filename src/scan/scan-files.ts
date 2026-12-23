@@ -31,7 +31,7 @@ export async function allMade() {
   while (working.size > 0) await Promise.allSettled(working);
 }
 
-/** Moves a picture out of the camera's own folder, which nothing would ever empty. */
+/** Moves a picture out of the cache, where the camera puts it. */
 export async function keepPhoto(path: string) {
   const kept = newFile('jpg');
   await new File(`file://${path}`).move(kept);
