@@ -14,10 +14,16 @@ export function saveState(storage: KeyValueStorage, state: RootState) {
   storage.set(STATE_KEY, JSON.stringify(state));
 }
 
-/** Unreadable data is set aside rather than overwritten, so it can still be recovered. */
-export function loadState(storage: KeyValueStorage): Partial<RootState> {
+/**
+ * Unreadable data is set aside rather than overwritten, so it can still be recovered.
+ * `hasFiles` says whether any document files are stored, which a true first launch never has.
+ */
+export function loadState(storage: KeyValueStorage, hasFiles: boolean): Partial<RootState> {
   const raw = storage.getString(STATE_KEY);
-  if (raw === undefined) return {};
+  if (raw === undefined) {
+    if (hasFiles) storage.set(UNREADABLE_KEY, '');
+    return {};
+  }
   try {
     const saved: unknown = JSON.parse(raw);
     if (isRecord(saved) && isVault(saved.vault)) {
@@ -29,6 +35,13 @@ export function loadState(storage: KeyValueStorage): Partial<RootState> {
   storage.set(UNREADABLE_KEY, raw);
   return {};
 }
+
+/**
+ * True from the moment records could not be read until everything is deleted. Until then, a stored
+ * file without a record may be someone's only copy of a paper, not a leftover.
+ */
+export const recordsWereLost = (storage: KeyValueStorage) =>
+  storage.getString(UNREADABLE_KEY) !== undefined;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

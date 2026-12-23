@@ -50,8 +50,7 @@ export const pageCache = (id: string) => new Directory(Paths.cache, 'pages', id)
 export function removeDocumentFiles({ id, file, page }: VaultDocument) {
   remove(file);
   if (page && page !== file) remove(page);
-  const drawn = pageCache(id);
-  if (drawn.exists) drawn.delete();
+  clearCache(`pages/${id}`);
 }
 
 /** Removes every copy: drawn pages, and those made for picking, previews and sharing. */
@@ -64,33 +63,48 @@ export function clearCopies() {
 /** Removes copies made for picking, previews and sharing. */
 export function clearTemporaryCopies() {
   ['previews', 'share', 'DocumentPicker'].forEach(clearCache);
+  if (Platform.OS !== 'ios') return;
   // iOS keeps its own copy of every picked file in `tmp/<app id>-Inbox`.
-  const temporary = new Directory(Paths.document.parentDirectory, 'tmp');
-  if (Platform.OS !== 'ios' || !temporary.exists) return;
-  for (const entry of temporary.list()) {
-    if (entry instanceof Directory && entry.name.endsWith('-Inbox')) entry.delete();
-  }
+  attempt(() => {
+    const temporary = new Directory(Paths.document.parentDirectory, 'tmp');
+    if (!temporary.exists) return;
+    for (const entry of temporary.list()) {
+      if (entry instanceof Directory && entry.name.endsWith('-Inbox')) entry.delete();
+    }
+  });
 }
 
 function clearCache(name: string) {
-  const copies = new Directory(Paths.cache, name);
-  if (copies.exists) copies.delete();
+  attempt(() => {
+    const copies = new Directory(Paths.cache, name);
+    if (copies.exists) copies.delete();
+  });
 }
 
-/** At launch, removes what an interrupted import or an earlier share left behind. */
-export function sweepOrphans(documents: VaultDocument[]) {
-  clearTemporaryCopies();
-  const onDisk = folders.flatMap((name) =>
+const storedFiles = () =>
+  folders.flatMap((name) =>
     new Directory(Paths.document, name).list().map((entry) => `${name}/${entry.name}`)
   );
-  orphanedFiles(onDisk, documents).forEach(remove);
+
+export const hasStoredFiles = () => storedFiles().length > 0;
+
+/** Removes stored files that no document uses, such as those an interrupted import left behind. */
+export function sweepOrphans(documents: VaultDocument[]) {
+  attempt(() => orphanedFiles(storedFiles(), documents).forEach(remove));
 }
 
 function remove(path: string) {
-  try {
+  attempt(() => {
     const file = vaultFile(path);
     if (file.exists) file.delete();
+  });
+}
+
+/** Cleaning up must never stop the app. What cannot be removed now is tried again at next launch. */
+function attempt(cleanUp: () => void) {
+  try {
+    cleanUp();
   } catch {
-    // A file that cannot be removed now is swept up at the next launch.
+    // Tried again at next launch.
   }
 }

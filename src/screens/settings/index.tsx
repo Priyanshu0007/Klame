@@ -5,12 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/app-text';
 import { FolderMark } from '@/components/folder-mark';
 import { sortLabels, SortSheet } from '@/components/sheets/sort-sheet';
-import { clearCopies } from '@/files/vault-files';
-import { useAppDispatch, useAppSelector } from '@/store';
+import { deleteEverything, useAppDispatch, useAppSelector } from '@/store';
 import { selectDocuments, selectStorageUsed } from '@/store/selectors';
 import { defaultSortSet, themeSet } from '@/store/settings-slice';
 import type { ThemeChoice } from '@/store/types';
-import { vaultCleared } from '@/store/vault-slice';
 import { folderColors, space, useColors } from '@/theme';
 import { countLabel, formatSize } from '@/utils/format';
 
@@ -122,7 +120,6 @@ function StorageCard() {
 }
 
 function ClearCard() {
-  const dispatch = useAppDispatch();
   const count = useAppSelector((state) => selectDocuments(state).length);
 
   const confirm = () =>
@@ -134,10 +131,7 @@ function ClearCard() {
         {
           text: 'Delete everything',
           style: 'destructive',
-          onPress: () => {
-            dispatch(vaultCleared());
-            clearCopies();
-          },
+          onPress: deleteEverything,
         },
       ]
     );

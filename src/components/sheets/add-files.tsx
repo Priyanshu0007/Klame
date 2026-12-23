@@ -1,6 +1,6 @@
 import { impactAsync, ImpactFeedbackStyle, notificationAsync, NotificationFeedbackType } from 'expo-haptics';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -54,8 +54,19 @@ export function useAddFiles(intoFolder?: string) {
 
   const addFiles = async () => {
     if (importing) return;
-    // The picker rejects when it is already open, which needs no message.
-    const files = await pickFiles().catch(() => []);
+    let files: PickedFile[];
+    try {
+      files = await pickFiles();
+    } catch (error) {
+      // A second tap while the picker is opening needs no message.
+      if ((error as { code?: string }).code !== 'ERR_PICKING_IN_PROGRESS') {
+        Alert.alert(
+          'Could not open the files',
+          'If they are stored online, check your connection. Also check that this phone has free space, then try again.'
+        );
+      }
+      return;
+    }
     if (files.length === 0) return;
     if (intoFolder) {
       await runImport(files, intoFolder);
