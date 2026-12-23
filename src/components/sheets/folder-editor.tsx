@@ -12,7 +12,7 @@ import { useAppDispatch, useAppSelector } from '@/store';
 import { selectFolderSummaries } from '@/store/selectors';
 import type { Folder } from '@/store/types';
 import { folderAdded, folderEdited, folderRemoved } from '@/store/vault-slice';
-import { folderColorNames, folderColors, folderInk, space } from '@/theme';
+import { folderColorNames, folderColors, folderInk, nextFolderColor, space } from '@/theme';
 import { countLabel } from '@/utils/format';
 
 type Props = {
@@ -78,7 +78,7 @@ function EditorForm({ folder, onClose, onCreated, onRemove, onChooseTarget }: Fo
   const summaries = useAppSelector(selectFolderSummaries);
   const [name, setName] = useState(folder?.name ?? '');
   const [color, setColor] = useState(
-    folder?.color ?? folderColorNames[summaries.length % folderColorNames.length]
+    folder?.color ?? nextFolderColor(summaries.map((s) => s.folder.color))
   );
   const trimmed = name.trim();
 

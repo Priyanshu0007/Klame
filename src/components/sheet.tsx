@@ -36,7 +36,11 @@ export function Sheet({ open, onClose, title, children }: Props) {
       <View style={styles.content}>
         <View style={[styles.handle, { backgroundColor: colors.line }]} />
         {title && (
-          <AppText variant="folderName" accessibilityRole="header" style={styles.title}>
+          <AppText
+            variant="folderName"
+            accessibilityRole="header"
+            maxFontSizeMultiplier={1.4}
+            style={styles.title}>
             {title}
           </AppText>
         )}

@@ -144,7 +144,12 @@ export function ZoomablePage({ document, index, frame, onZoomChange, onDismiss }
 
   return (
     <GestureDetector gesture={Gesture.Simultaneous(pinch, drag, pullDown, doubleTap)}>
-      <View style={{ width: screen.width, height: '100%' }} collapsable={false}>
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={`Page ${index + 1} of ${Math.max(1, document.pageCount)}`}
+        collapsable={false}
+        style={{ width: screen.width, height: '100%' }}>
         <Animated.View style={[styles.page, place, moving]}>
           {index === 0 && <SharedPageImage document={document} width={frame.width} full />}
           {(index > 0 || sharp) && uri && (
@@ -154,7 +159,6 @@ export function ZoomablePage({ document, index, frame, onZoomChange, onDismiss }
               contentPosition={index === 0 ? 'top' : 'center'}
               // Decoding at the page's size on screen would look soft once zoomed.
               allowDownscaling={!sharp}
-              accessibilityLabel={`Page ${index + 1}`}
               style={styles.image}
             />
           )}

@@ -19,6 +19,8 @@ export function LargePage({ document, onMove }: Props) {
     <PressScale
       accessibilityLabel={document.name}
       accessibilityHint="Touch and hold to move"
+      accessibilityActions={[{ name: 'move', label: 'Move' }]}
+      onAccessibilityAction={() => onMove(document)}
       onPress={() => open(document.id)}
       onLongPress={() => onMove(document)}
       style={{ width: pageWidth }}>

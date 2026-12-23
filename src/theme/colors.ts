@@ -62,6 +62,14 @@ export const folderColors = Object.fromEntries(
   })
 ) as Record<FolderColor, { front: string; back: string; night: string }>;
 
+/** The first colour no folder uses, so neighbours are easy to tell apart. */
+export function nextFolderColor(used: FolderColor[]): FolderColor {
+  return (
+    folderColorNames.find((name) => !used.includes(name)) ??
+    folderColorNames[used.length % folderColorNames.length]
+  );
+}
+
 /** `share` of `color`, with the rest from `other`. Both are #RRGGBB. */
 export function mix(color: string, other: string, share: number) {
   const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);

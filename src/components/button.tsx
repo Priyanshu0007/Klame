@@ -37,7 +37,7 @@ export function Button({ title, icon, variant = 'action', loading, disabled, onP
       ) : (
         <>
           {icon && <Icon name={icon} color={look.text} size={20} />}
-          <AppText variant="button" style={{ color: look.text }}>
+          <AppText variant="button" maxFontSizeMultiplier={1.8} style={{ color: look.text }}>
             {title}
           </AppText>
         </>

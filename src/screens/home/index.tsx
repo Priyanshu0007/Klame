@@ -13,7 +13,7 @@ import { selectFolderSummaries } from '@/store/selectors';
 import { space, useColors } from '@/theme';
 import { countLabel } from '@/utils/format';
 
-import { FolderCard } from './folder-card';
+import { FolderCard, textScale } from './folder-card';
 
 /** How much of each folder shows above the one in front of it. */
 const FOLDER_STEP = 117;
@@ -40,7 +40,7 @@ export function Home() {
   };
 
   const files = summaries.reduce((sum, s) => sum + s.count, 0);
-  const step = FOLDER_STEP + (Math.min(Math.max(fontScale, 1), 1.4) - 1) * 48;
+  const step = FOLDER_STEP + (textScale(fontScale) - 1) * 48;
   const lastTop = (summaries.length - 1) * step;
   // The front folder reaches the bottom of the screen, like the front of a drawer.
   const lastHeight = Math.max(LAST_FOLDER_HEIGHT, viewport - headerHeight - lastTop + space.xxl);

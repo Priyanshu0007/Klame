@@ -57,7 +57,7 @@ export function Settings() {
         <Pressable accessibilityRole="button" onPress={() => setSorting(true)}>
           <Card>
             <View style={styles.line}>
-              <AppText variant="rowName">Sort files by</AppText>
+              <AppText variant="rowName">Default sort</AppText>
               <AppText tone="inkSecondary">{sortLabels[defaultSort].full}</AppText>
             </View>
           </Card>
@@ -160,6 +160,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 26, borderCurve: 'continuous', padding: space.xl, gap: space.md },
   line: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space.md,

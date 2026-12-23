@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { mix, space, touchSize, useColors } from '@/theme';
 
@@ -30,6 +30,8 @@ export function SheetRow({
   onPress,
 }: Props) {
   const colors = useColors();
+  // With large text there is no room for both on one line.
+  const stacked = useWindowDimensions().fontScale > 1.4;
   const tint = danger ? colors.danger : colors.ink;
   const selectedFill = selectedColor ? mix(selectedColor, colors.panel, 0.34) : colors.ground;
 
@@ -45,14 +47,19 @@ export function SheetRow({
       {(leading || icon) && (
         <View style={styles.leading}>{leading ?? <Icon name={icon!} color={tint} />}</View>
       )}
-      <AppText variant="rowName" numberOfLines={2} style={[styles.title, { color: tint }]}>
-        {title}
-      </AppText>
-      {detail && (
-        <AppText variant="meta" tone={selected ? 'ink' : 'inkSecondary'}>
-          {detail}
+      <View style={[styles.text, !stacked && styles.inline]}>
+        <AppText
+          variant="rowName"
+          numberOfLines={stacked ? 3 : 2}
+          style={[!stacked && styles.title, { color: tint }]}>
+          {title}
         </AppText>
-      )}
+        {detail && (
+          <AppText variant="meta" tone={selected ? 'ink' : 'inkSecondary'}>
+            {detail}
+          </AppText>
+        )}
+      </View>
       {selected && !selectedColor && <Icon name="check" color={colors.ink} size={18} />}
     </Pressable>
   );
@@ -70,5 +77,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   leading: { width: 34, alignItems: 'center' },
+  text: { flex: 1 },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   title: { flex: 1 },
 });

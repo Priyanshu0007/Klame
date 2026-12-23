@@ -25,8 +25,13 @@ const TAB_WIDTH = 142;
 const TAB_HEIGHT = 50;
 /** Where the front panel starts, below the tab and the top of the pages. */
 const FRONT_TOP = 44;
+const NAME_TOP = FRONT_TOP + 14;
+const MAX_TEXT_SCALE = 1.4;
 /** Tabs step along the folder like the tabs in a real drawer. */
 const TAB_POSITIONS = [0.05, 0.5, 0.92, 0.24, 0.72];
+
+/** How much a folder's text grows with the phone's text size. */
+export const textScale = (fontScale: number) => Math.min(Math.max(fontScale, 1), MAX_TEXT_SCALE);
 
 type Props = {
   summary: FolderSummary;
@@ -45,7 +50,7 @@ export function FolderCard({ summary, index, top, height, visible, away, onPress
   const { folder, count, latest } = summary;
   const { front, back } = folderColors[folder.color];
   const [pressed, setPressed] = useState(false);
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight, fontScale } = useWindowDimensions();
   const frontTag = useSharedTag('folder-front', folder.id);
   const nameTag = useSharedTag('folder-name', folder.id);
   const panelTag = useSharedTag('folder-panel', folder.id);
@@ -74,59 +79,64 @@ export function FolderCard({ summary, index, top, height, visible, away, onPress
         accessibilityRole="button"
         accessibilityLabel={`${folder.name}, ${countLabel(count, 'file')}`}
         accessibilityHint="Touch and hold to edit"
+        accessibilityActions={[{ name: 'edit', label: 'Edit folder' }]}
+        onAccessibilityAction={() => onLongPress(folder.id)}
         onPress={() => onPress(folder.id)}
         onLongPress={() => onLongPress(folder.id)}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
-        style={StyleSheet.absoluteFill}>
-        <View style={[styles.tab, { left: tabLeft }]}>
-          <Svg width={TAB_WIDTH} height={TAB_HEIGHT} style={StyleSheet.absoluteFill}>
-            <Path
-              fill={back}
-              d="M0 24C7 24 12 19 12 12C12 5 18 0 26 0H116C124 0 130 5 130 12C130 19 135 24 142 24V50H0Z"
+        // Screen readers tap the middle of this, so it leaves out the part other folders cover.
+        style={{ height: visible }}>
+        <View style={{ height }}>
+          <View style={[styles.tab, { left: tabLeft }]}>
+            <Svg width={TAB_WIDTH} height={TAB_HEIGHT} style={StyleSheet.absoluteFill}>
+              <Path
+                fill={back}
+                d="M0 24C7 24 12 19 12 12C12 5 18 0 26 0H116C124 0 130 5 130 12C130 19 135 24 142 24V50H0Z"
+              />
+            </Svg>
+            <AppText variant="label" tone="onFolder" maxFontSizeMultiplier={1.2} style={styles.count}>
+              {countLabel(count, 'file')}
+            </AppText>
+          </View>
+          <View style={[styles.back, { backgroundColor: back }]} />
+          {latest.map((document, at) => (
+            <PagePreview
+              key={document.id}
+              uri={document.page && fileUri(document.page)}
+              style={[
+                styles.page,
+                at === 0 ? styles.firstPage : styles.secondPage,
+                { left: pageLefts[at] },
+              ]}
             />
-          </Svg>
-          <AppText variant="label" tone="onFolder" maxFontSizeMultiplier={1.2} style={styles.count}>
-            {countLabel(count, 'file')}
-          </AppText>
-        </View>
-        <View style={[styles.back, { backgroundColor: back }]} />
-        {latest.map((document, at) => (
-          <PagePreview
-            key={document.id}
-            uri={document.page && fileUri(document.page)}
-            style={[
-              styles.page,
-              at === 0 ? styles.firstPage : styles.secondPage,
-              { left: pageLefts[at] },
-            ]}
+          ))}
+          {/* Only the visible strip moves, or it would cover the folders in front on its way back. */}
+          <View style={[styles.front, { bottom: 0, backgroundColor: front }]} />
+          <Animated.View
+            sharedTransitionTag={frontTag}
+            sharedTransitionStyle={pageTransition}
+            style={[styles.front, { height: visible - FRONT_TOP, backgroundColor: front }]}
           />
-        ))}
-        {/* Only the visible strip moves, or it would cover the folders in front on its way back. */}
-        <View style={[styles.front, { bottom: 0, backgroundColor: front }]} />
-        <Animated.View
-          sharedTransitionTag={frontTag}
-          sharedTransitionStyle={pageTransition}
-          style={[styles.front, { height: visible - FRONT_TOP, backgroundColor: front }]}
-        />
-        {/* The folder's list grows out of this line. */}
-        <Animated.View
-          sharedTransitionTag={panelTag}
-          sharedTransitionStyle={panelTransition}
-          style={[styles.panel, { top: visible - 1, backgroundColor: front }]}
-        />
-        <Animated.Text
-          sharedTransitionTag={nameTag}
-          sharedTransitionStyle={pageTransition}
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.4}
-          style={[styles.name, { maxWidth: width - space.xl * 2 }]}>
-          {folder.name}
-        </Animated.Text>
-        <View style={styles.detail}>
-          <AppText variant="meta" tone="onFolder" numberOfLines={1} maxFontSizeMultiplier={1.4}>
-            {latest[0] ? `Newest: ${latest[0].name}` : 'Nothing here yet'}
-          </AppText>
+          {/* The folder's list grows out of this line. */}
+          <Animated.View
+            sharedTransitionTag={panelTag}
+            sharedTransitionStyle={panelTransition}
+            style={[styles.panel, { top: visible - 1, backgroundColor: front }]}
+          />
+          <Animated.Text
+            sharedTransitionTag={nameTag}
+            sharedTransitionStyle={pageTransition}
+            numberOfLines={1}
+            maxFontSizeMultiplier={MAX_TEXT_SCALE}
+            style={[styles.name, { maxWidth: width - space.xl * 2 }]}>
+            {folder.name}
+          </Animated.Text>
+          <View style={[styles.detail, { marginTop: NAME_TOP + 31 * textScale(fontScale) }]}>
+            <AppText variant="meta" tone="onFolder" numberOfLines={1} maxFontSizeMultiplier={MAX_TEXT_SCALE}>
+              {latest[0] ? `Newest: ${latest[0].name}` : 'Nothing here yet'}
+            </AppText>
+          </View>
         </View>
       </Pressable>
     </Animated.View>
@@ -164,7 +174,7 @@ const styles = StyleSheet.create({
     color: folderInk,
     position: 'absolute',
     left: space.xl,
-    top: FRONT_TOP + 14,
+    top: NAME_TOP,
   },
-  detail: { marginTop: FRONT_TOP + 14 + 31, marginHorizontal: space.xl },
+  detail: { marginHorizontal: space.xl },
 });

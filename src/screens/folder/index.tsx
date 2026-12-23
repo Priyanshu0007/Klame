@@ -1,5 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -53,6 +54,7 @@ function FolderContents({ folder }: { folder: Folder }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const focused = useIsFocused();
   const dispatch = useAppDispatch();
   const groups = useAppSelector((state) => selectMonthGroups(state, id));
   const sort = useAppSelector((state) => selectFolderSort(state, id));
@@ -68,6 +70,8 @@ function FolderContents({ folder }: { folder: Folder }) {
 
   return (
     <View style={styles.screen}>
+      {/* The header keeps its light folder colour in dark mode. */}
+      {focused && <StatusBar style="dark" />}
       <Animated.View
         sharedTransitionTag={frontTag}
         sharedTransitionStyle={pageTransition}

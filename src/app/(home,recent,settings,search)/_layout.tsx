@@ -15,6 +15,8 @@ export default function TabStack({ segment }: { segment: string }) {
           // The folder or page carries the movement, so the screens themselves only fade.
           animation: 'fade',
           animationDuration: 220,
+          // Without this, iOS ignores the edge swipe on screens with their own animation.
+          animationMatchesGesture: true,
           scrollEdgeEffects: { top: 'hidden', bottom: 'soft', left: 'hidden', right: 'hidden' },
           contentStyle: { backgroundColor: colors.ground },
         }}>
