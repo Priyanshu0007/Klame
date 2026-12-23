@@ -1,56 +1,51 @@
-# Welcome to your Expo app 👋
+# Klame
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A place on your phone for invoices, insurance papers, receipts and warranties. Folders are your categories. Files are PDFs or photos you add from the system file picker.
 
-## Get started
+- **Home**: your folders, stacked like a filing drawer. Touch and hold one to rename, recolour or delete it.
+- **Recent**: what you opened or added last, by day.
+- **Search**: finds files by their name or their folder's name.
+- **Settings**: space used, light or dark, the default sort, and "Delete everything".
 
-1. Install dependencies
+Inside a folder you can sort by date, name or size, and swipe a row to move or delete a file. On a page you can pinch or double tap to zoom, swipe between pages, and pull down to close.
 
-   ```bash
-   npm install
-   ```
+## Run it
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+The app has its own native code, so it needs a development build. Expo Go will not open it.
 
 ```bash
-npm run reset-project
+npm install
+npm run ios      # or: npm run android
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+After the first build, `npm start` is enough unless native packages change.
 
-### Other setup steps
+```bash
+npm test
+npm run typecheck
+npx expo-doctor
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Where your data lives
 
-## Learn more
+- Folder and file records are kept in Redux Toolkit and saved with MMKV.
+- The files themselves are copied into the app's own document folder. They are not in MMKV, because MMKV holds everything it stores in memory.
+- Nothing is uploaded. The phone's own backup (iCloud or Google) may include the app's data.
+- Files are not encrypted by the app and there is no app lock.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Code
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```
+modules/pdf-pages/   Native module that draws PDF pages (PDFKit, PdfRenderer)
+src/app/             Routes only
+src/screens/         One folder per screen, with the parts only it uses
+src/components/      Shared parts, including the bottom sheets
+src/store/           Redux slices, selectors and saving
+src/files/           Importing, sharing and deleting files
+src/theme/           Colours, type, spacing and motion
+src/utils/           Small helpers
+```
 
-## Join the community
+Tests sit next to the code they cover. The design and the reasons behind it are in `docs/superpowers/specs`.
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+`react-native-reanimated` and `react-native-worklets` are pinned to newer releases than Expo suggests, and the shared element transitions were built and tested on those. That is why they are listed under `expo.install.exclude` in `package.json`.

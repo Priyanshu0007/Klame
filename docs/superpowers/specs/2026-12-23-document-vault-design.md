@@ -60,7 +60,7 @@ Spacing 4, 8, 12, 16, 20, 24, 32. Radius: paper 4 in rows and 7 large, folder 22
 - **Document:** the page lies on the folder's colour, with the page count above and the name, date, size and folder below. Share is the main button; Move and More (rename, delete) sit beside it. The tab bar is hidden here.
 - **Add files sheet:** the picked pages fan out at the top, then a list of folders, New folder, and a button naming the destination.
 - **Recent:** files by last opened or added, grouped Today, Yesterday, This week, Earlier. Today shows large pages; the rest are rows with a folder-colour marker. Maximum 50.
-- **Search:** system search field. Case- and accent-insensitive match on file name and folder name.
+- **Search:** system search field on iOS, the app's own field on Android, where the system one hides behind an icon. Case- and accent-insensitive match on file name and folder name.
 - **Settings:** storage used as a bar split by folder colour, theme (system, light, dark), default sort, clear all data.
 
 Sorts: newest first (default), oldest first, name A to Z, largest first. A folder can override the default, and its choice is remembered.
@@ -69,10 +69,12 @@ Sorts: newest first (default), oldest first, name A to Z, largest first. A folde
 
 | From | To | Shared |
 |---|---|---|
-| Folder in the drawer | Folder screen | front panel, name |
+| Folder in the drawer | Folder screen | front panel, name, list panel |
 | File row or large page (folder, Recent, Search) | Document | page image |
 
 While a folder opens, the folders in front of it slide down out of view, and slide back on return. The folder name keeps one font size on both ends, because font size does not animate. No transition involves a native header, a tab switch or a sheet. Reduced motion replaces movement with a fade.
+
+On iOS, only a swipe from the screen's edge goes back, and the page or folder follows the finger. The full screen back swipe is off because it would take the drag that pulls a page down.
 
 ## Error handling
 
