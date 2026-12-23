@@ -15,9 +15,10 @@ export function Sheet({ open, onClose, title, children }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
-  // The iOS home indicator may sit over the card. Android navigation buttons may not.
+  // The iOS home indicator may sit over the card. Android navigation buttons may not, and the
+  // height of Android's keyboard leaves them out.
   const systemBar = Platform.OS === 'android' ? insets.bottom : 0;
-  const bottom = space.sm + (open && keyboard > 0 ? keyboard : systemBar);
+  const bottom = space.sm + systemBar + (open ? keyboard : 0);
 
   return (
     <ModalBottomSheet

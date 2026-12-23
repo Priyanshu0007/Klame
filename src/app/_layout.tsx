@@ -8,14 +8,18 @@ import { Appearance, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
 
+import { KeyboardProvider } from '@/components/keyboard-provider';
 import { store, useAppSelector } from '@/store';
 import { useColors, useIsDark } from '@/theme';
+import { searchShown } from '@/utils/open-search';
 
 export default function RootLayout() {
   return (
     <Provider store={store}>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <Navigation />
+        <KeyboardProvider>
+          <Navigation />
+        </KeyboardProvider>
       </GestureHandlerRootView>
     </Provider>
   );
@@ -50,6 +54,14 @@ function Navigation() {
   );
 }
 
+/** Tells the search bar Android draws when it can open the keyboard. iOS does this itself. */
+const searchEvents = Platform.select({
+  android: {
+    onDidAppear: () => searchShown(true),
+    onWillDisappear: () => searchShown(false),
+  },
+});
+
 function Tabs() {
   const colors = useColors();
   // A document gets the whole screen, with its own buttons at the bottom.
@@ -73,7 +85,11 @@ function Tabs() {
         <NativeTabs.Trigger.Icon sf="slider.horizontal.3" />
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(search)" disableAutomaticContentInsets role="search">
+      <NativeTabs.Trigger
+        name="(search)"
+        disableAutomaticContentInsets
+        role="search"
+        unstable_nativeProps={searchEvents}>
         <NativeTabs.Trigger.Icon sf="magnifyingglass" />
         <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

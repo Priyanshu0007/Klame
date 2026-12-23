@@ -1,11 +1,13 @@
-import { FlashList } from '@shopify/flash-list';
-import { useDeferredValue, useState } from 'react';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { DocumentRow } from '@/components/document-row';
 import { EmptyState } from '@/components/empty-state';
 import { MoveSheet } from '@/components/sheets/move-sheet';
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useTabBar } from '@/hooks/use-tab-bar';
 import { useAppSelector } from '@/store';
 import { selectSearch } from '@/store/selectors';
@@ -17,27 +19,45 @@ import { SearchBar } from './search-bar';
 
 export function Search() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const tabBar = useTabBar();
+  const keyboardHeight = useKeyboardHeight();
+  const list = useRef<FlashListRef<VaultDocument>>(null);
   const [text, setText] = useState('');
   // Typing stays smooth while a long list of results catches up.
   const query = useDeferredValue(text.trim());
   const results = useAppSelector((state) => selectSearch(state, query));
   const [moving, setMoving] = useState<{ document?: VaultDocument; open: boolean }>({ open: false });
 
+  // New words show their results from the first one, however far the last ones were scrolled.
+  useEffect(() => {
+    // On iOS the top is not at 0, because the system adds its own space there.
+    if (Platform.OS === 'android') list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [query]);
+
   return (
     <>
       <SearchBar value={text} onChangeText={setText} />
       <FlashList
+        ref={list}
         data={results}
         keyExtractor={(document) => document.id}
         contentInsetAdjustmentBehavior="automatic"
+        // This would hold on to the row that was at the top for the last words.
+        maintainVisibleContentPosition={{ disabled: Platform.OS === 'android' }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         style={{ backgroundColor: colors.ground }}
-        contentContainerStyle={{
-          // iOS already keeps the list clear of the tab bar.
-          paddingBottom: Platform.OS === 'android' ? tabBar.listEnd : space.xxxl,
-        }}
+        contentContainerStyle={
+          Platform.OS === 'android'
+            ? {
+                paddingTop: insets.top + space.md,
+                // The search bar takes the tab bar's place, and rides on the keyboard.
+                paddingBottom: tabBar.listEnd + keyboardHeight,
+              }
+            : // iOS already keeps the list clear of its bars and the keyboard.
+              { paddingBottom: space.xxxl }
+        }
         ListHeaderComponent={
           results.length > 0 ? (
             <AppText

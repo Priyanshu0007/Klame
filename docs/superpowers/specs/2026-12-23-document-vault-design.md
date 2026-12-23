@@ -60,7 +60,7 @@ Spacing 4, 8, 12, 16, 20, 24, 32. Radius: paper 4 in rows and 7 large, folder 22
 - **Document:** the page lies on the folder's colour, with the page count above and the name, date, size and folder below. Share is the main button; Move and More (rename, delete) sit beside it. The tab bar is hidden here.
 - **Add files sheet:** the picked pages fan out at the top, then a list of folders, New folder, and a button naming the destination.
 - **Recent:** files by last opened or added, grouped Today, Yesterday, This week, Earlier. Today shows large pages; the rest are rows with a folder-colour marker. Maximum 50.
-- **Search:** system search field on iOS, the app's own field on Android, where the system one hides behind an icon. Case- and accent-insensitive match on file name and folder name.
+- **Search:** system search field on iOS. Android's hides behind an icon, so the app draws its own there and copies iOS: tapping Search opens the keyboard, the field rides on top of it (`react-native-keyboard-controller`, Android only), and with the keyboard closed it takes the tab bar's place, between a way back to the last tab and a button that closes the search. Case- and accent-insensitive match on file name and folder name.
 - **Settings:** storage used as a bar split by folder colour, theme (system, light, dark), default sort, clear all data.
 
 Sorts: newest first (default), oldest first, name A to Z, largest first. A folder can override the default, and its choice is remembered.
