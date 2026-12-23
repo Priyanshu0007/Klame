@@ -29,7 +29,12 @@ enum PageFinder {
   private static let lowestConfidence: Float = 0.6
 
   static func find(in handler: VNImageRequestHandler) -> FoundPage? {
-    return document(in: handler) ?? rectangle(in: handler)
+    #if targetEnvironment(simulator)
+      // The trained model runs in the simulator, but finds the same wrong place in every picture.
+      return rectangle(in: handler)
+    #else
+      return document(in: handler) ?? rectangle(in: handler)
+    #endif
   }
 
   /// Trained on papers, and not confused by tables, text or a busy desk.
@@ -39,7 +44,7 @@ enum PageFinder {
     return best(of: request.results)
   }
 
-  /// Looks for straight edges. Needed where the trained model cannot run, such as the simulator.
+  /// Looks for straight edges, when the trained model cannot run or sees no paper.
   private static func rectangle(in handler: VNImageRequestHandler) -> FoundPage? {
     let request = VNDetectRectanglesRequest()
     request.minimumAspectRatio = 0.2

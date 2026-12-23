@@ -4,7 +4,7 @@ import { pageScanner } from 'page-scanner';
 import { clearScans, importDeps, scanFolder } from '@/files/vault-files';
 import type { ScanPage } from '@/store/scan-slice';
 
-import { insidePicture, wholePicture } from './corners';
+import { insidePicture, trimmed, wholePicture } from './corners';
 import { writePdf } from './pdf';
 import type { Flatten } from './remake-page';
 import type { SaveDeps } from './save-scan';
@@ -50,14 +50,14 @@ async function makeFlat({ kind, photo, photoRatio, corners, turns, look }: ScanP
   const size =
     kind === 'photo'
       ? await pageScanner.flatten(photo, wholePicture, turns, 'original', PHOTO_SIZE, flat)
-      : await pageScanner.flatten(photo, corners, turns, look, PAGE_SIZE, flat);
+      : await pageScanner.flatten(photo, trimmed(corners), turns, look, PAGE_SIZE, flat);
   return { flat, ratio: size.width / size.height };
 }
 
 /** A small version of a page in another look, to choose by. */
 export async function previewLook(page: ScanPage, look: ScanPage['look'], size: number) {
   const preview = newFile('jpg').uri;
-  await pageScanner.flatten(page.photo, page.corners, page.turns, look, size, preview);
+  await pageScanner.flatten(page.photo, trimmed(page.corners), page.turns, look, size, preview);
   return preview;
 }
 

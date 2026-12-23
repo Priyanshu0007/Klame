@@ -7,6 +7,7 @@ import {
   largestMove,
   moveCorner,
   moveSide,
+  trimmed,
   wholePicture,
 } from './corners';
 
@@ -100,4 +101,20 @@ test('a page found partly outside the picture is cut off at its edge', () => {
 test('a found page that has no usable shape inside the picture is no page', () => {
   const flat = { x: 1.2, y: 0.5 };
   expect(insidePicture({ ...page, topRight: flat, bottomRight: { x: 1.4, y: 0.5 } })).toBeUndefined();
+});
+
+test('a page loses a sliver on every side, so none of the table is left', () => {
+  const next = trimmed(page);
+  expect(areaOf(next) / areaOf(page)).toBeCloseTo(0.985, 2);
+  expect(next.topLeft.x).toBeGreaterThan(page.topLeft.x);
+  expect(next.bottomRight.y).toBeLessThan(page.bottomRight.y);
+  expect(largestMove(page, next)).toBeLessThan(0.006);
+});
+
+test('a side at the edge of the picture has no table next to it, and is not trimmed', () => {
+  expect(trimmed(wholePicture)).toEqual(wholePicture);
+  const half = moveSide(wholePicture, 'left', { x: 0.5, y: 0 });
+  expect(trimmed(half)).toMatchObject({ topRight: { x: 1, y: 0 }, bottomRight: { x: 1, y: 1 } });
+  expect(trimmed(half).topLeft.x).toBeGreaterThan(0.5);
+  expect(trimmed(half).topLeft.y).toBe(0);
 });

@@ -144,3 +144,23 @@ export function between(from: PageCorners, to: PageCorners, along: number): Page
     bottomLeft: point(from.bottomLeft, to.bottomLeft),
   };
 }
+
+/** Half of what a page loses of its width and height. */
+const TRIM = 0.0075;
+
+/** A little smaller, so that no line of the table is left along the edges of the page. */
+export function trimmed(corners: PageCorners): PageCorners {
+  const middle = {
+    x: cornerNames.reduce((sum, name) => sum + corners[name].x, 0) / 4,
+    y: cornerNames.reduce((sum, name) => sum + corners[name].y, 0) / 4,
+  };
+  // The edge of the picture is not the edge of a table.
+  const inwards = (at: number, to: number) => (at <= 0.001 || at >= 0.999 ? at : at + (to - at) * TRIM);
+  const corner = ({ x, y }: PagePoint) => ({ x: inwards(x, middle.x), y: inwards(y, middle.y) });
+  return {
+    topLeft: corner(corners.topLeft),
+    topRight: corner(corners.topRight),
+    bottomRight: corner(corners.bottomRight),
+    bottomLeft: corner(corners.bottomLeft),
+  };
+}
