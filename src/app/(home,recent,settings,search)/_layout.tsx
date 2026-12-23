@@ -28,6 +28,10 @@ export default function TabStack({ segment }: { segment: string }) {
           scrollEdgeEffects: { top: 'hidden', bottom: 'hidden', left: 'hidden', right: 'hidden' },
           contentStyle: { backgroundColor: colors.ground },
         }}>
+        {segment !== '(settings)' && (
+          // It has the document's own colour behind it, which a fade would let the light through.
+          <Stack.Screen name="document/read/[id]" options={{ animation: 'none' }} />
+        )}
         {segment === '(search)' && (
           <Stack.Screen
             name="search"

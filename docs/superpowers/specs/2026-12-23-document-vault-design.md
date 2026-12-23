@@ -57,7 +57,7 @@ Spacing 4, 8, 12, 16, 20, 24, 32. Radius: paper 4 in rows and 7 large, folder 22
 
 - **Home:** the drawer. Each folder's tab shows its file count, and its front shows the name and newest file. Folders overlap with 117 points showing. A round + adds files. Seeded with Invoices (gold), Insurance (fern), Receipts (tomato), Warranties (sky). Long press edits a folder.
 - **Folder:** the folder colour fills the header, and files sit on a panel that rises over it. When sorted by date, rows are grouped by month. A pill shows the current order.
-- **Document:** the page lies on the folder's colour, with the page count above and the name, date, size and folder below. Share is the main button; Move and More (rename, delete) sit beside it. The tab bar is hidden here.
+- **Document:** the page lies on the folder's colour, nearly as wide as the screen, with the page count above and the name, date, size and folder below. Tapping the page, pinching it or its corner button opens the reading view ([design](2026-12-24-reading-view-design.md)). Share is the main button; Move and More (rename, delete) sit beside it. The tab bar is hidden here.
 - **Add files sheet:** the picked pages fan out at the top, then a list of folders, New folder, and a button naming the destination.
 - **Recent:** files by last opened or added, grouped Today, Yesterday, This week, Earlier. Today shows large pages; the rest are rows with a folder-colour marker. Maximum 50.
 - **Search:** system search field on iOS. Android's hides behind an icon, so the app draws its own there and copies iOS: tapping Search opens the keyboard, the field rides on top of it (`react-native-keyboard-controller`, Android only), and with the keyboard closed it takes the tab bar's place, between a way back to the last tab and a button that closes the search. Case- and accent-insensitive match on file name and folder name.
@@ -71,6 +71,7 @@ Sorts: newest first (default), oldest first, name A to Z, largest first. A folde
 |---|---|---|
 | Folder in the drawer | Folder screen | front panel, name, line under the name, list panel |
 | File row or large page (folder, Recent, Search) | Document | page image |
+| Document | Reading view | the page being looked at |
 
 While a folder opens, the folders in front of it slide down out of view, and slide back on return. The list panel carries the folder's first files with it, so it never moves empty. Pressing a folder lifts only its back, because a shared view that has moved would start from the wrong place. The tab bar floats over the content and stays still while folders move. iOS uses its own glass bar. Android's system bar cannot float, so the app draws a floating bar there with the iOS layout (Home, Recent and Settings in a pill, Search in its own circle), as a shared view that waits in place above the others. On iOS shared views move above the system bar, so an opening folder keeps clear of it until it lands. The folder name keeps one font size on both ends, because font size does not animate. No transition involves a native header, a tab switch or a sheet. Reduced motion replaces movement with a fade.
 

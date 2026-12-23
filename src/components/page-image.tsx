@@ -29,18 +29,26 @@ type Props = {
   width: number;
   /** The full page: never cropped, with a larger corner. */
   full?: boolean;
+  /** Which page, when it is not the first one. */
+  index?: number;
+  /** The image of a later page, or null while it is being drawn. */
+  uri?: string | null;
+  /** Keeps the page out of shared transitions. */
+  still?: boolean;
 };
 
-/** A document's first page. Both ends of the page transition render this same component. */
-export function SharedPageImage({ document, width, full }: Props) {
+/** A page of a document. Both ends of the page transition render this same component. */
+export function SharedPageImage({ document, width, full, index = 0, uri, still }: Props) {
+  const tag = useSharedTag('doc-page', index === 0 ? document.id : `${document.id}-${index}`);
+  const first = document.page ? { uri: fileUri(document.page) } : plainPage;
   return (
     <AnimatedImage
       cachePolicy="memory"
-      sharedTransitionTag={useSharedTag('doc-page', document.id)}
+      sharedTransitionTag={still ? undefined : tag}
       sharedTransitionStyle={pageTransition}
-      source={document.page ? { uri: fileUri(document.page) } : plainPage}
-      contentFit="cover"
-      contentPosition="top"
+      source={index === 0 ? first : uri ? { uri } : null}
+      contentFit={index === 0 ? 'cover' : 'contain'}
+      contentPosition={index === 0 ? 'top' : 'center'}
       recyclingKey={document.id}
       style={[
         styles.page,

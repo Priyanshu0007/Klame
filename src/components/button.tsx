@@ -49,8 +49,8 @@ export function Button({ title, icon, variant = 'action', loading, disabled, onP
 type RoundButtonProps = {
   icon: IconName;
   label: string;
-  /** `glass` is a light wash for use on folder colours. */
-  variant?: 'action' | 'panel' | 'glass';
+  /** `glass` is a light wash for folder colours. `folder` stays dark in both modes, for paper. */
+  variant?: 'action' | 'panel' | 'glass' | 'folder';
   /** Icon colour on `glass`, which has no colour of its own. */
   color?: string;
   size?: number;
@@ -69,6 +69,7 @@ export function RoundButton({
   const look = {
     action: { background: colors.action, icon: colors.onAction },
     panel: { background: colors.panel, icon: colors.ink },
+    folder: { background: folderInk, icon: '#FFFFFF' },
     glass: {
       background: color === folderInk ? 'rgba(255, 255, 255, 0.42)' : 'rgba(255, 255, 255, 0.14)',
       icon: color,
