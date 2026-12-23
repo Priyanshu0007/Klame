@@ -1,0 +1,92 @@
+# Klame document vault: design
+
+## Intent
+
+A Google Drive-style app for invoices, insurance papers and related documents. Everything stays on the phone. The point is to find any paper in seconds.
+
+## Decided by the user
+
+- Files come in through Expo's document picker.
+- Native tab bar with four tabs, including Home (all folders), Recent and Settings.
+- Folders are the user's categories. Files live inside folders. Sort by date.
+- Bottom sheets: `@swmansion/react-native-bottom-sheet`.
+- Shared element transitions used heavily, on the latest Reanimated.
+- State in Redux Toolkit, persisted in MMKV.
+- FlashList for every list of files, and as few re-renders as possible.
+- Gestures use Gesture Handler with Reanimated: pinch, pan and double tap on a page, swipe on a file row.
+- Well-maintained libraries only. The share sheet is `expo-sharing`.
+- Expo's recommended folder structure.
+- The existing starter app is replaced from scratch.
+- No Claude co-author line on commits.
+
+## Our calls
+
+- Fourth tab: **Search**.
+- **File bytes live in the app's document directory; MMKV holds the records.** MMKV maps its contents into memory, so storing PDFs there would grow memory use with every file.
+- First page of each PDF is rendered to an image at import by a small local Expo module (PDFKit on iOS, PdfRenderer on Android). This gives real thumbnails and one image that can fly from list to full page.
+- Accepted types: PDF and images.
+
+## Design language: the filing drawer
+
+| Rule | Meaning |
+|---|---|
+| Home is a drawer | Full-width folders overlap front to back, with staggered tabs and real pages peeking out |
+| Folder colour carries through | Home, folder header and document background share it, so you always know which folder you are in |
+| Paper is white | Documents stay white in both modes and are the brightest thing on screen |
+| Actions are ink | Primary buttons are near-black, or near-white in dark mode. No accent colour competes with the folders |
+| What you tap is what opens | The tapped object becomes the next screen |
+| Native where it counts | Tab bar, back gesture, search field, share sheet |
+
+| Token | Light | Dark |
+|---|---|---|
+| ground | `#F1F3F5` | `#0E1013` |
+| panel | `#FFFFFF` | `#181B20` |
+| ink | `#161B22` | `#F2F4F6` |
+| inkSecondary | `#596270` | `#9BA4B0` |
+| line | `#E2E5E9` | `#292E35` |
+| action | `#161B22` | `#F2F4F6` |
+| onAction | `#FFFFFF` | `#161B22` |
+| danger | `#C23A26` | `#FF8A75` |
+
+Folder colours, the same in both modes: gold `#F7BF4D`, fern `#78C998`, tomato `#F58463`, sky `#86B7F8`, lilac `#BDA3F4`, stone `#C9CDD3`. Text on them is always `#161B22`. The back panel and tab are the folder colour at 78% mixed with `#161B22`. In dark mode the document background is the folder colour at 13% mixed with `#101216`.
+
+Type: Archivo. Names and titles use the Expanded width, bold; everything else uses the normal width at 400 and 600. The font files are bundled, because the Google Fonts npm package has no Expanded width. Screen title 36, folder name 25, document title 28, row name 17, body 16, meta 14. Tabular figures for dates and sizes.
+Spacing 4, 8, 12, 16, 20, 24, 32. Radius: paper 4 in rows and 7 large, folder 22, panel 30, sheet 44, buttons fully round.
+
+## Screens
+
+- **Home:** the drawer. Each folder's tab shows its file count, and its front shows the name and newest file. Folders overlap with 117 points showing. A round + adds files. Seeded with Invoices (gold), Insurance (fern), Receipts (tomato), Warranties (sky). Long press edits a folder.
+- **Folder:** the folder colour fills the header, and files sit on a panel that rises over it. When sorted by date, rows are grouped by month. A pill shows the current order.
+- **Document:** the page lies on the folder's colour, with the page count above and the name, date, size and folder below. Share is the main button; Move and More (rename, delete) sit beside it. The tab bar is hidden here.
+- **Add files sheet:** the picked pages fan out at the top, then a list of folders, New folder, and a button naming the destination.
+- **Recent:** files by last opened or added, grouped Today, Yesterday, This week, Earlier. Today shows large pages; the rest are rows with a folder-colour marker. Maximum 50.
+- **Search:** system search field. Case- and accent-insensitive match on file name and folder name.
+- **Settings:** storage used as a bar split by folder colour, theme (system, light, dark), default sort, clear all data.
+
+Sorts: newest first (default), oldest first, name A to Z, largest first. A folder can override the default, and its choice is remembered.
+
+## Transitions
+
+| From | To | Shared |
+|---|---|---|
+| Folder in the drawer | Folder screen | front panel, name |
+| File row or large page (folder, Recent, Search) | Document | page image |
+
+While a folder opens, the folders in front of it slide down out of view, and slide back on return. The folder name keeps one font size on both ends, because font size does not animate. No transition involves a native header, a tab switch or a sheet. Reduced motion replaces movement with a fade.
+
+## Error handling
+
+- A failed import never leaves a record without a file. Other files in the batch still import, and the user sees which ones failed.
+- A locked or damaged PDF still imports, with a plain page tile in place of the thumbnail. Share still works.
+- A record whose file is missing shows "This file is no longer on this phone" with a Remove action.
+- Deleting asks first. Deleting a non-empty folder offers to move its files or delete them.
+
+## Approaches considered
+
+1. **Redux + MMKV records, files on disk (chosen).** Small, fast start. Needs care to keep records and files in step.
+2. **File contents in MMKV as base64.** One store, but about a third larger and held in memory.
+3. **SQLite.** Better for thousands of files with text search, but not what was asked for.
+
+## Not in this version
+
+Accounts, cloud sync, text recognition, app lock, web. With no cloud copy, deleting the app deletes the documents.
