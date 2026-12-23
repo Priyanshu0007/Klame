@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated';
 
 import { fileUri } from '@/files/vault-files';
 import type { VaultDocument } from '@/store/types';
-import { pageTransition, paper, radius } from '@/theme';
+import { pageTransition, paper, radius, rowPageWidth } from '@/theme';
 
 import { useSharedTag } from './shared-screen';
 
@@ -18,6 +18,11 @@ const AnimatedImage = Animated.createAnimatedComponent(Image);
 
 /** Taller pages, such as long receipts, are cropped from the bottom in small previews. */
 const TALLEST_RATIO = 0.75;
+
+const pageHeight = (width: number, ratio: number) => width / Math.max(ratio, TALLEST_RATIO);
+
+export const rowPageHeight = (document: Pick<VaultDocument, 'pageRatio'>) =>
+  pageHeight(rowPageWidth, document.pageRatio);
 
 type Props = {
   document: Pick<VaultDocument, 'id' | 'page' | 'pageRatio'>;
@@ -41,7 +46,7 @@ export function SharedPageImage({ document, width, full }: Props) {
         styles.page,
         {
           width,
-          height: width / (full ? document.pageRatio : Math.max(document.pageRatio, TALLEST_RATIO)),
+          height: full ? width / document.pageRatio : pageHeight(width, document.pageRatio),
           borderRadius: full ? radius.paper : radius.paperRow,
         },
       ]}

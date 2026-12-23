@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/app-text';
 import { RoundButton } from '@/components/button';
 import { DocumentRow } from '@/components/document-row';
-import { EmptyState } from '@/components/empty-state';
+import { EmptyFolder, folderListTop, MonthTitle } from '@/components/folder-list-preview';
 import { Icon } from '@/components/icon';
 import { PressScale } from '@/components/press-scale';
 import { useSharedTag } from '@/components/shared-screen';
@@ -17,16 +17,17 @@ import { useAddFiles } from '@/components/sheets/add-files';
 import { FolderEditor } from '@/components/sheets/folder-editor';
 import { MoveSheet } from '@/components/sheets/move-sheet';
 import { sortLabels, SortSheet } from '@/components/sheets/sort-sheet';
+import { useSolidTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { selectFolder, selectFolderSort, selectMonthGroups } from '@/store/selectors';
 import type { Folder, VaultDocument } from '@/store/types';
 import { folderSortSet } from '@/store/vault-slice';
 import {
+  crossfadeTransition,
   folderColors,
   folderInk,
   motion,
   pageTransition,
-  panelTransition,
   radius,
   space,
   type,
@@ -64,6 +65,8 @@ function FolderContents({ folder }: { folder: Folder }) {
   const frontTag = useSharedTag('folder-front', id);
   const nameTag = useSharedTag('folder-name', id);
   const panelTag = useSharedTag('folder-panel', id);
+  const detailTag = useSharedTag('folder-detail', id);
+  const tabBar = useSolidTabBarHeight();
 
   const count = groups.reduce((sum, group) => sum + group.data.length, 0);
   const close = () => setSheet(null);
@@ -75,8 +78,13 @@ function FolderContents({ folder }: { folder: Folder }) {
       <Animated.View
         sharedTransitionTag={frontTag}
         sharedTransitionStyle={pageTransition}
-        style={[StyleSheet.absoluteFill, { backgroundColor: folderColors[folder.color].front }]}
+        style={[
+          StyleSheet.absoluteFill,
+          { bottom: tabBar, backgroundColor: folderColors[folder.color].front },
+        ]}
       />
+      {/* Shows for a moment when a document hides the tab bar. */}
+      <View style={[styles.behindBar, { height: tabBar, backgroundColor: colors.panel }]} />
 
       <Animated.View
         entering={appear}
@@ -102,41 +110,44 @@ function FolderContents({ folder }: { folder: Folder }) {
           style={[styles.name, { maxWidth: width - space.xl * 2 }]}>
           {folder.name}
         </Animated.Text>
-        <Animated.View entering={appear} style={styles.summary}>
-          <View style={styles.count}>
+        <View style={styles.summary}>
+          <Animated.View
+            sharedTransitionTag={detailTag}
+            sharedTransitionStyle={crossfadeTransition}
+            style={styles.count}>
             <AppText variant="meta" tone="onFolder">
               {importing ? 'Adding files…' : countLabel(count, 'file')}
             </AppText>
             {importing && <ActivityIndicator size="small" color={folderInk} />}
-          </View>
+          </Animated.View>
           {count > 1 && (
-            <PressScale
-              accessibilityLabel={`Sorted by ${sortLabels[sort].full}. Change`}
-              hitSlop={space.sm}
-              onPress={() => setSheet('sort')}
-              style={styles.sort}>
-              <Icon name="sort" color={folderInk} size={16} />
-              <AppText variant="label" tone="onFolder" maxFontSizeMultiplier={1.4}>
-                {sortLabels[sort].short}
-              </AppText>
-            </PressScale>
+            <Animated.View entering={appear}>
+              <PressScale
+                accessibilityLabel={`Sorted by ${sortLabels[sort].full}. Change`}
+                hitSlop={space.sm}
+                onPress={() => setSheet('sort')}
+                style={styles.sort}>
+                <Icon name="sort" color={folderInk} size={16} />
+                <AppText variant="label" tone="onFolder" maxFontSizeMultiplier={1.4}>
+                  {sortLabels[sort].short}
+                </AppText>
+              </PressScale>
+            </Animated.View>
           )}
-        </Animated.View>
+        </View>
       </View>
 
       <Animated.View
         sharedTransitionTag={panelTag}
-        sharedTransitionStyle={panelTransition}
-        style={[styles.panel, { backgroundColor: colors.panel }]}>
+        sharedTransitionStyle={pageTransition}
+        style={[styles.panel, { marginBottom: tabBar, backgroundColor: colors.panel }]}>
         <FlashList
           data={groupItems(groups)}
           keyExtractor={(item) => item.key}
           getItemType={(item) => item.type}
           renderItem={({ item }) =>
             item.type === 'title' ? (
-              <AppText variant="label" tone="inkSecondary" style={styles.month}>
-                {item.title}
-              </AppText>
+              <MonthTitle title={item.title} />
             ) : item.type === 'row' ? (
               <DocumentRow
                 document={item.document}
@@ -148,16 +159,13 @@ function FolderContents({ folder }: { folder: Folder }) {
               />
             ) : null
           }
-          contentContainerStyle={{ paddingTop: space.sm, paddingBottom: insets.bottom + 72 }}
+          contentContainerStyle={{
+            paddingTop: folderListTop,
+            paddingBottom: tabBar ? space.xxl : insets.bottom + 72,
+          }}
           contentInsetAdjustmentBehavior="never"
           ListEmptyComponent={
-            importing ? null : (
-              <EmptyState
-                title="No files here yet"
-                message="Add a PDF or a photo of a paper."
-                action={{ title: 'Add files', onPress: addFiles }}
-              />
-            )
+            importing ? null : <EmptyFolder onAdd={addFiles} />
           }
         />
       </Animated.View>
@@ -182,6 +190,7 @@ function FolderContents({ folder }: { folder: Folder }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  behindBar: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   bar: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg },
   spacer: { flex: 1 },
   header: { paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.lg },
@@ -209,5 +218,4 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
-  month: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.xs },
 });

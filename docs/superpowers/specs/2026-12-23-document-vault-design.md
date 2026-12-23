@@ -69,10 +69,10 @@ Sorts: newest first (default), oldest first, name A to Z, largest first. A folde
 
 | From | To | Shared |
 |---|---|---|
-| Folder in the drawer | Folder screen | front panel, name, list panel |
+| Folder in the drawer | Folder screen | front panel, name, line under the name, list panel |
 | File row or large page (folder, Recent, Search) | Document | page image |
 
-While a folder opens, the folders in front of it slide down out of view, and slide back on return. The folder name keeps one font size on both ends, because font size does not animate. No transition involves a native header, a tab switch or a sheet. Reduced motion replaces movement with a fade.
+While a folder opens, the folders in front of it slide down out of view, and slide back on return. The list panel carries the folder's first files with it, so it never moves empty. Pressing a folder lifts only its back, because a shared view that has moved would start from the wrong place. On Android the screens end above the solid tab bar, so nothing passes over it. The folder name keeps one font size on both ends, because font size does not animate. No transition involves a native header, a tab switch or a sheet. Reduced motion replaces movement with a fade.
 
 On iOS, only a swipe from the screen's edge goes back, and the page or folder follows the finger. The full screen back swipe is off because it would take the drag that pulls a page down.
 

@@ -8,6 +8,7 @@ import { RoundButton } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { useAddFiles } from '@/components/sheets/add-files';
 import { FolderEditor } from '@/components/sheets/folder-editor';
+import { useSolidTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useAppSelector } from '@/store';
 import { selectFolderSummaries } from '@/store/selectors';
 import { space, useColors } from '@/theme';
@@ -23,6 +24,7 @@ export function Home() {
   const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const tabBar = useSolidTabBarHeight();
   const { fontScale } = useWindowDimensions();
   const summaries = useAppSelector(selectFolderSummaries);
   const { addFiles, sheets } = useAddFiles();
@@ -50,6 +52,7 @@ export function Home() {
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
+        style={{ marginBottom: tabBar }}
         onLayout={(event) => setViewport(event.nativeEvent.layout.height)}>
         <View
           style={[styles.header, { paddingTop: insets.top + space.md }]}
@@ -89,6 +92,7 @@ export function Home() {
                 visible={index === summaries.length - 1 ? lastHeight : step}
                 height={index === summaries.length - 1 ? lastHeight : LAST_FOLDER_HEIGHT}
                 away={openIndex !== null && index > openIndex}
+                opening={openIndex === index}
                 onPress={openFolder}
                 onLongPress={(id) => setEditor({ open: true, id })}
               />

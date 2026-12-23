@@ -4,20 +4,23 @@ import Svg, { Path } from 'react-native-svg';
 import { useState } from 'react';
 
 import { AppText } from '@/components/app-text';
+import { FolderListPreview } from '@/components/folder-list-preview';
 import { PagePreview } from '@/components/page-image';
 import { useSharedTag } from '@/components/shared-screen';
 import { fileUri } from '@/files/vault-files';
 import type { FolderSummary } from '@/store/selectors';
 import {
+  crossfadeTransition,
   folderColors,
   folderInk,
   motion,
   pageCurve,
   pageTransition,
-  panelTransition,
+  pressCurve,
   radius,
   space,
   type,
+  useColors,
 } from '@/theme';
 import { countLabel } from '@/utils/format';
 
@@ -45,11 +48,24 @@ type Props = {
   visible: number;
   /** Slides out of the way while a folder behind it opens. */
   away: boolean;
+  /** This folder is the one opening. */
+  opening: boolean;
   onPress: (id: string) => void;
   onLongPress: (id: string) => void;
 };
 
-export function FolderCard({ summary, index, top, height, visible, away, onPress, onLongPress }: Props) {
+export function FolderCard({
+  summary,
+  index,
+  top,
+  height,
+  visible,
+  away,
+  opening,
+  onPress,
+  onLongPress,
+}: Props) {
+  const colors = useColors();
   const { folder, count, latest } = summary;
   const { front, back } = folderColors[folder.color];
   const [pressed, setPressed] = useState(false);
@@ -57,6 +73,7 @@ export function FolderCard({ summary, index, top, height, visible, away, onPress
   const frontTag = useSharedTag('folder-front', folder.id);
   const nameTag = useSharedTag('folder-name', folder.id);
   const panelTag = useSharedTag('folder-panel', folder.id);
+  const detailTag = useSharedTag('folder-detail', folder.id);
 
   const countScale = Math.min(Math.max(fontScale, 1), MAX_COUNT_SCALE);
   const width = screenWidth - space.md * 2;
@@ -73,9 +90,9 @@ export function FolderCard({ summary, index, top, height, visible, away, onPress
         {
           top,
           height,
-          transform: [{ translateY: away ? screenHeight : pressed ? -6 : 0 }],
+          transform: [{ translateY: away ? screenHeight : 0 }],
           transitionProperty: 'transform',
-          transitionDuration: away || !pressed ? motion.page : motion.press,
+          transitionDuration: motion.page,
           transitionTimingFunction: pageCurve,
         },
       ]}>
@@ -92,34 +109,47 @@ export function FolderCard({ summary, index, top, height, visible, away, onPress
         // Screen readers tap the middle of this, so it leaves out the part other folders cover.
         style={{ height: visible }}>
         <View style={{ height }}>
-          <View style={[styles.tab, { left: tabLeft }]}>
-            <Svg width={TAB_WIDTH} height={TAB_HEIGHT} style={StyleSheet.absoluteFill}>
-              <Path
-                fill={back}
-                d="M0 24C7 24 12 19 12 12C12 5 18 0 26 0H116C124 0 130 5 130 12C130 19 135 24 142 24V50H0Z"
+          {/* Only the part behind the front lifts when pressed. The shared views stay where they are,
+              or a folder would start opening from a different place after a short or a long press. */}
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                transform: [{ translateY: pressed && !opening ? -6 : 0 }],
+                transitionProperty: 'transform',
+                transitionDuration: motion.press,
+                transitionTimingFunction: pressCurve,
+              },
+            ]}>
+            <View style={[styles.tab, { left: tabLeft }]}>
+              <Svg width={TAB_WIDTH} height={TAB_HEIGHT} style={StyleSheet.absoluteFill}>
+                <Path
+                  fill={back}
+                  d="M0 24C7 24 12 19 12 12C12 5 18 0 26 0H116C124 0 130 5 130 12C130 19 135 24 142 24V50H0Z"
+                />
+              </Svg>
+              <AppText
+                variant="label"
+                tone="onFolder"
+                maxFontSizeMultiplier={MAX_COUNT_SCALE}
+                // Sits right on top of the folder's back, so larger text grows upwards.
+                style={[styles.count, { marginTop: BACK_TOP - type.label.lineHeight * countScale }]}>
+                {countLabel(count, 'file')}
+              </AppText>
+            </View>
+            <View style={[styles.back, { backgroundColor: back }]} />
+            {latest.map((document, at) => (
+              <PagePreview
+                key={document.id}
+                uri={document.page && fileUri(document.page)}
+                style={[
+                  styles.page,
+                  at === 0 ? styles.firstPage : styles.secondPage,
+                  { left: pageLefts[at] },
+                ]}
               />
-            </Svg>
-            <AppText
-              variant="label"
-              tone="onFolder"
-              maxFontSizeMultiplier={MAX_COUNT_SCALE}
-              // Sits right on top of the folder's back, so larger text grows upwards.
-              style={[styles.count, { marginTop: BACK_TOP - type.label.lineHeight * countScale }]}>
-              {countLabel(count, 'file')}
-            </AppText>
-          </View>
-          <View style={[styles.back, { backgroundColor: back }]} />
-          {latest.map((document, at) => (
-            <PagePreview
-              key={document.id}
-              uri={document.page && fileUri(document.page)}
-              style={[
-                styles.page,
-                at === 0 ? styles.firstPage : styles.secondPage,
-                { left: pageLefts[at] },
-              ]}
-            />
-          ))}
+            ))}
+          </Animated.View>
           {/* Only the visible strip moves, or it would cover the folders in front on its way back. */}
           <View style={[styles.front, { bottom: 0, backgroundColor: front }]} />
           <Animated.View
@@ -127,12 +157,15 @@ export function FolderCard({ summary, index, top, height, visible, away, onPress
             sharedTransitionStyle={pageTransition}
             style={[styles.front, { height: visible - FRONT_TOP, backgroundColor: front }]}
           />
-          {/* The folder's list grows out of this line. */}
+          {/* The folder's list grows out of this line, with its first files already on it. */}
           <Animated.View
             sharedTransitionTag={panelTag}
-            sharedTransitionStyle={panelTransition}
-            style={[styles.panel, { top: visible - 1, backgroundColor: front }]}
-          />
+            sharedTransitionStyle={pageTransition}
+            style={[styles.panel, { top: visible - 1, backgroundColor: colors.panel }]}>
+            {(pressed || opening) && <FolderListPreview id={folder.id} />}
+          </Animated.View>
+          {/* Hides that line while the folder is closed. */}
+          <View style={[styles.line, { top: visible - 1, backgroundColor: front }]} />
           <Animated.Text
             sharedTransitionTag={nameTag}
             sharedTransitionStyle={pageTransition}
@@ -141,11 +174,14 @@ export function FolderCard({ summary, index, top, height, visible, away, onPress
             style={[styles.name, { maxWidth: width - space.xl * 2 }]}>
             {folder.name}
           </Animated.Text>
-          <View style={[styles.detail, { marginTop: NAME_TOP + 31 * textScale(fontScale) }]}>
+          <Animated.View
+            sharedTransitionTag={detailTag}
+            sharedTransitionStyle={crossfadeTransition}
+            style={[styles.detail, { marginTop: NAME_TOP + 31 * textScale(fontScale) }]}>
             <AppText variant="meta" tone="onFolder" numberOfLines={1} maxFontSizeMultiplier={MAX_TEXT_SCALE}>
               {latest[0] ? `Newest: ${latest[0].name}` : 'Nothing here yet'}
             </AppText>
-          </View>
+          </Animated.View>
         </View>
       </Pressable>
     </Animated.View>
@@ -177,7 +213,17 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.folder,
     borderCurve: 'continuous',
   },
-  panel: { position: 'absolute', left: 0, right: 0, height: 1, overflow: 'hidden' },
+  line: { position: 'absolute', left: 0, right: 0, height: 1 },
+  panel: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 1,
+    borderTopLeftRadius: radius.panel,
+    borderTopRightRadius: radius.panel,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   name: {
     ...type.folderName,
     color: folderInk,

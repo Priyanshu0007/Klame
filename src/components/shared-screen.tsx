@@ -13,7 +13,10 @@ export const useTab = () => use(TabContext);
  * Names a view that moves between two screens. The tab is part of the name, so a document open in
  * one tab never animates to the same document in another.
  */
-export function useSharedTag(kind: 'folder-front' | 'folder-name' | 'folder-panel' | 'doc-page', id: string) {
+export function useSharedTag(
+  kind: 'folder-front' | 'folder-name' | 'folder-detail' | 'folder-panel' | 'doc-page',
+  id: string
+) {
   return `${kind}-${useTab()}-${id}`;
 }
 

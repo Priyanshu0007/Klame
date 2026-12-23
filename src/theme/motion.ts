@@ -1,10 +1,11 @@
 import { cubicBezier, Easing, ReduceMotion, SharedTransition } from 'react-native-reanimated';
 
-const curve = [0.32, 0.72, 0, 1] as const;
+/** Keeps the largest step between two frames small, and does not crawl at the end. */
+const curve = [0.3, 0.3, 0.2, 1] as const;
 
 export const motion = {
   /** Screens, folders and pages moving together. */
-  page: 480,
+  page: 420,
   /** A screen's own controls, shown once the shared views have landed. */
   settle: 180,
   press: 120,
@@ -18,8 +19,8 @@ const moveTogether = () =>
   SharedTransition.duration(motion.page).easing(pageEasing).reduceMotion(ReduceMotion.System);
 
 export const pageTransition = moveTogether();
-/** For the panel that carries a folder's list: the list fades instead of popping in. */
-export const panelTransition = moveTogether().fadeContent({
+/** For a pair of views with different text: one fades out on the way, the other in on landing. */
+export const crossfadeTransition = moveTogether().fadeContent({
   fadeOut: { end: 0.35 },
   fadeIn: { duration: 160 },
 });

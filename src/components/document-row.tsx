@@ -6,6 +6,7 @@ import ReanimatedSwipeable, {
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
+import { fileUri } from '@/files/vault-files';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { selectFolder } from '@/store/selectors';
 import type { VaultDocument } from '@/store/types';
@@ -16,7 +17,7 @@ import { formatDate, formatSize } from '@/utils/format';
 import { AppText } from './app-text';
 import { FolderMark } from './folder-mark';
 import { Icon, type IconName } from './icon';
-import { SharedPageImage } from './page-image';
+import { PagePreview, rowPageHeight, SharedPageImage } from './page-image';
 import { useTab } from './shared-screen';
 
 type Props = {
@@ -74,20 +75,39 @@ export function DocumentRow({ document, showFolder, background, onMove }: Props)
         onPress={() => open(document.id)}
         style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.line : background }]}>
         <SharedPageImage document={document} width={rowPageWidth} />
-        <View style={styles.text}>
-          <AppText variant="rowName" numberOfLines={2}>
-            {document.name}
-          </AppText>
-          {showFolder ? (
-            <FolderLabel folderId={document.folderId} />
-          ) : (
-            <AppText variant="meta" tone="inkSecondary">
-              {formatDate(document.addedAt)}, {formatSize(document.size)}
-            </AppText>
-          )}
-        </View>
+        <RowText document={document} showFolder={showFolder} />
       </Pressable>
     </ReanimatedSwipeable>
+  );
+}
+
+/** Looks like a `DocumentRow`, for the moment a folder's list moves on or off the screen. */
+export function DocumentRowPreview({ document }: { document: VaultDocument }) {
+  return (
+    <View style={styles.row}>
+      <PagePreview
+        uri={document.page && fileUri(document.page)}
+        style={{ width: rowPageWidth, height: rowPageHeight(document) }}
+      />
+      <RowText document={document} />
+    </View>
+  );
+}
+
+function RowText({ document, showFolder }: Pick<Props, 'document' | 'showFolder'>) {
+  return (
+    <View style={styles.text}>
+      <AppText variant="rowName" numberOfLines={2}>
+        {document.name}
+      </AppText>
+      {showFolder ? (
+        <FolderLabel folderId={document.folderId} />
+      ) : (
+        <AppText variant="meta" tone="inkSecondary">
+          {formatDate(document.addedAt)}, {formatSize(document.size)}
+        </AppText>
+      )}
+    </View>
   );
 }
 
