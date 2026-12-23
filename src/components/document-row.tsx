@@ -1,9 +1,10 @@
 import { useRouter, type Href } from 'expo-router';
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { useAppDispatch, useAppSelector } from '@/store';
 import { selectFolder } from '@/store/selectors';
@@ -49,12 +50,8 @@ export function DocumentRow({ document, showFolder, background, onMove }: Props)
       friction={1.6}
       rightThreshold={56}
       overshootRight={false}
-      renderRightActions={() => (
-        // Screen readers get the same two actions on the row itself.
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.actions}>
+      renderRightActions={(progress) => (
+        <SwipeActions progress={progress}>
           <SwipeAction icon="move" label="Move" color={colors.ink} fill={colors.line} onPress={move} />
           <SwipeAction
             icon="delete"
@@ -63,7 +60,7 @@ export function DocumentRow({ document, showFolder, background, onMove }: Props)
             fill={colors.danger}
             onPress={remove}
           />
-        </View>
+        </SwipeActions>
       )}>
       <Pressable
         accessibilityRole="button"
@@ -123,6 +120,22 @@ export function confirmDelete(document: VaultDocument, onDelete: () => void, onC
       { text: 'Delete', style: 'destructive', onPress: onDelete },
     ],
     { cancelable: true, onDismiss: onCancel }
+  );
+}
+
+type SwipeActionsProps = { progress: SharedValue<number>; children: ReactNode };
+
+function SwipeActions({ progress, children }: SwipeActionsProps) {
+  // Otherwise Android shows them through the rows while the list fades in.
+  const shown = useAnimatedStyle(() => ({ opacity: progress.get() > 0 ? 1 : 0 }));
+  return (
+    // Screen readers get the same two actions on the row itself.
+    <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.actions, shown]}>
+      {children}
+    </Animated.View>
   );
 }
 

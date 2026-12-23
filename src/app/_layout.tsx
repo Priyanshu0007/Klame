@@ -4,7 +4,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Appearance } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
 
@@ -59,7 +59,14 @@ function Tabs() {
     <NativeTabs
       hidden={inDocument}
       tintColor={colors.ink}
-      labelStyle={{ fontFamily: 'Archivo-SemiBold' }}>
+      labelStyle={{ fontFamily: 'Archivo-SemiBold' }}
+      // iOS draws its glass bar. These are for Android, which would hide most labels.
+      {...(Platform.OS === 'android' && {
+        labelVisibilityMode: 'labeled',
+        backgroundColor: colors.panel,
+        indicatorColor: colors.line,
+        rippleColor: colors.line,
+      })}>
       <NativeTabs.Trigger name="(home)" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf={{ default: 'folder', selected: 'folder.fill' }} md="folder" />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
