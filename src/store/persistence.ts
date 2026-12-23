@@ -1,0 +1,52 @@
+import type { RootState } from './root';
+import { defaultSettings, type SettingsState } from './settings-slice';
+import type { VaultState } from './vault-slice';
+
+export type KeyValueStorage = {
+  getString(key: string): string | undefined;
+  set(key: string, value: string): void;
+};
+
+const STATE_KEY = 'vault:v1';
+const UNREADABLE_KEY = 'vault:unreadable';
+
+export function saveState(storage: KeyValueStorage, state: RootState) {
+  storage.set(STATE_KEY, JSON.stringify(state));
+}
+
+/** Unreadable data is set aside rather than overwritten, so it can still be recovered. */
+export function loadState(storage: KeyValueStorage): Partial<RootState> {
+  const raw = storage.getString(STATE_KEY);
+  if (raw === undefined) return {};
+  try {
+    const saved: unknown = JSON.parse(raw);
+    if (isRecord(saved) && isVault(saved.vault)) {
+      return { vault: saved.vault, settings: readSettings(saved.settings) };
+    }
+  } catch {
+    // Falls through to the same handling as valid JSON of the wrong shape.
+  }
+  storage.set(UNREADABLE_KEY, raw);
+  return {};
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isVault(value: unknown): value is VaultState {
+  const hasIds = (list: unknown) =>
+    Array.isArray(list) && list.every((item) => isRecord(item) && typeof item.id === 'string');
+  return isRecord(value) && hasIds(value.folders) && hasIds(value.documents);
+}
+
+function readSettings(value: unknown): SettingsState {
+  const { theme, defaultSort } = (isRecord(value) ? value : {}) as Partial<SettingsState>;
+  return {
+    theme: theme && ['system', 'light', 'dark'].includes(theme) ? theme : defaultSettings.theme,
+    defaultSort:
+      defaultSort && ['newest', 'oldest', 'name', 'largest'].includes(defaultSort)
+        ? defaultSort
+        : defaultSettings.defaultSort,
+  };
+}
