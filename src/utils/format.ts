@@ -16,8 +16,11 @@ export function countLabel(count: number, noun: string) {
 
 /** "3 Dec", or "9 Jun 2025" outside the current year. */
 export function formatDate(time: number, now = Date.now()) {
-  const date = new Date(time);
-  const text = dayMonth.format(date).replace('Sept', 'Sep');
-  const year = date.getFullYear();
-  return year === new Date(now).getFullYear() ? text : `${text} ${year}`;
+  const sameYear = new Date(time).getFullYear() === new Date(now).getFullYear();
+  return sameYear ? formatDayMonth(time) : formatFullDate(time);
 }
+
+/** "3 Dec 2026", for names that have to make sense in later years too. */
+export const formatFullDate = (time: number) => `${formatDayMonth(time)} ${new Date(time).getFullYear()}`;
+
+const formatDayMonth = (time: number) => dayMonth.format(time).replace('Sept', 'Sep');

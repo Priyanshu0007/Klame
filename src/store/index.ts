@@ -5,6 +5,7 @@ import { useDispatch, useSelector, useStore } from 'react-redux';
 
 import {
   clearCopies,
+  clearScans,
   clearTemporaryCopies,
   hasStoredFiles,
   removeDocumentFiles,
@@ -30,11 +31,15 @@ let saved = store.getState();
 // Written at once, so that files without any saved records can only mean the records were lost.
 saveState(storage, saved);
 clearTemporaryCopies();
+clearScans();
 if (!recordsWereLost(storage)) sweepOrphans(saved.vault.documents);
+
+/** Scanned pages change often and are never written, so they alone are no reason to write. */
+const recordsChanged = (a: RootState, b: RootState) => a.vault !== b.vault || a.settings !== b.settings;
 
 function save() {
   const state = store.getState();
-  if (state === saved) return;
+  if (!recordsChanged(state, saved)) return;
   saveState(storage, state);
 
   // Files go only after their records, so a record can never outlive its file.
@@ -54,7 +59,7 @@ export function deleteEverything() {
 }
 
 persistence.startListening({
-  predicate: (_, current, previous) => current !== previous,
+  predicate: (_, current, previous) => recordsChanged(current, previous),
   effect: async (_, { cancelActiveListeners, delay }) => {
     cancelActiveListeners();
     await delay(SAVE_DELAY);

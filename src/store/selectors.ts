@@ -16,6 +16,8 @@ export const selectFolder = (state: RootState, id: string) =>
   selectFolders(state).find((f) => f.id === id);
 export const selectDocument = (state: RootState, id: string) =>
   selectDocuments(state).find((d) => d.id === id);
+export const selectScanPage = (state: RootState, id: string) =>
+  state.scan.pages.find((p) => p.id === id);
 export const selectFolderSort = (state: RootState, id: string) =>
   selectFolder(state, id)?.sort ?? selectDefaultSort(state);
 

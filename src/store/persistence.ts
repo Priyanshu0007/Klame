@@ -10,8 +10,9 @@ export type KeyValueStorage = {
 const STATE_KEY = 'vault:v1';
 const UNREADABLE_KEY = 'vault:unreadable';
 
-export function saveState(storage: KeyValueStorage, state: RootState) {
-  storage.set(STATE_KEY, JSON.stringify(state));
+/** Leaves out scanned pages that are not saved yet, because their pictures do not outlive the app. */
+export function saveState(storage: KeyValueStorage, { vault, settings }: RootState) {
+  storage.set(STATE_KEY, JSON.stringify({ vault, settings }));
 }
 
 /**
@@ -54,12 +55,13 @@ function isVault(value: unknown): value is VaultState {
 }
 
 function readSettings(value: unknown): SettingsState {
-  const { theme, defaultSort } = (isRecord(value) ? value : {}) as Partial<SettingsState>;
+  const { theme, defaultSort, autoCapture } = (isRecord(value) ? value : {}) as Partial<SettingsState>;
   return {
     theme: theme && ['system', 'light', 'dark'].includes(theme) ? theme : defaultSettings.theme,
     defaultSort:
       defaultSort && ['newest', 'oldest', 'name', 'largest'].includes(defaultSort)
         ? defaultSort
         : defaultSettings.defaultSort,
+    autoCapture: typeof autoCapture === 'boolean' ? autoCapture : defaultSettings.autoCapture,
   };
 }

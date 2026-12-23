@@ -56,9 +56,16 @@ export function removeDocumentFiles({ id, file, page }: VaultDocument) {
 /** Removes every copy: drawn pages, and those made for picking, previews and sharing. */
 export function clearCopies() {
   clearTemporaryCopies();
+  clearScans();
   clearCache('pages');
   void CachedImage.clearMemoryCache();
 }
+
+/** Where pictures from the camera wait until they are saved. */
+export const scanFolder = new Directory(Paths.cache, 'scan');
+
+/** Kept apart from the other copies, because those are also removed after a save that failed. */
+export const clearScans = () => clearCache('scan');
 
 /** Removes copies made for picking, previews and sharing. */
 export function clearTemporaryCopies() {

@@ -1,6 +1,7 @@
 import { loadState, recordsWereLost, saveState } from './persistence';
 import { rootReducer } from './root';
-import { doc, folder, stateWith } from './test-fixtures';
+import { scanPageAdded, scanNamed } from './scan-slice';
+import { doc, folder, scanPage, stateWith } from './test-fixtures';
 
 const memoryStorage = (initial: Record<string, string> = {}) => {
   const map = new Map(Object.entries(initial));
@@ -14,7 +15,8 @@ test('saving then loading returns the same state', () => {
   const storage = memoryStorage();
   const state = stateWith([folder('a', { sort: 'name' })], [doc('1')], { theme: 'dark' });
   saveState(storage, state);
-  expect(loadState(storage, true)).toEqual(state);
+  const { vault, settings } = state;
+  expect(loadState(storage, true)).toEqual({ vault, settings });
 });
 
 test('nothing saved loads as empty', () => {
@@ -64,4 +66,20 @@ test('missing or unknown settings fall back to defaults', () => {
     'vault:v1': JSON.stringify({ vault, settings: { theme: 'neon' } }),
   });
   expect(loadState(storage, true)).toEqual({ vault, settings: defaults });
+});
+
+test('settings saved before there was a camera take pages by themselves', () => {
+  const vault = { folders: [folder('a')], documents: [] };
+  const saved = (settings: object) => memoryStorage({ 'vault:v1': JSON.stringify({ vault, settings }) });
+  const old = { theme: 'dark', defaultSort: 'name' };
+  expect(loadState(saved(old), true).settings).toEqual({ ...old, autoCapture: true });
+  expect(loadState(saved({ ...old, autoCapture: false }), true).settings?.autoCapture).toBe(false);
+});
+
+test('pages that are not saved yet are never written down', () => {
+  const storage = memoryStorage();
+  let state = stateWith([folder('a')], []);
+  state = rootReducer(rootReducer(state, scanPageAdded(scanPage('secret'))), scanNamed('Secret name'));
+  saveState(storage, state);
+  expect(storage.getString('vault:v1')).not.toMatch(/secret/i);
 });
