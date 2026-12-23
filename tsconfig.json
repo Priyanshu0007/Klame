@@ -8,8 +8,14 @@
       ],
       "@/assets/*": [
         "./assets/*"
+      ],
+      "pdf-pages": [
+        "./modules/pdf-pages"
       ]
-    }
+    },
+    "types": [
+      "jest"
+    ]
   },
   "include": [
     "**/*.ts",
