@@ -25,7 +25,7 @@ struct FoundPage {
 
 enum PageFinder {
   /// Smaller things are more likely to be a card, a label or a window than the page someone means.
-  private static let smallestArea = 0.12
+  private static let smallestArea = 0.07
   private static let lowestConfidence: Float = 0.6
 
   static func find(in handler: VNImageRequestHandler) -> FoundPage? {
