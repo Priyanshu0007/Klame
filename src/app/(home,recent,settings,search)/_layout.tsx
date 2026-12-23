@@ -18,6 +18,9 @@ export default function TabStack({ segment }: { segment: string }) {
           animationDuration: 220,
           // Without this, iOS ignores the edge swipe on screens with their own animation.
           animationMatchesGesture: true,
+          // Only the edge goes back. The full screen version takes drags in any direction, so a page
+          // could no longer be pulled down.
+          fullScreenGestureEnabled: false,
           scrollEdgeEffects: { top: 'hidden', bottom: 'soft', left: 'hidden', right: 'hidden' },
           contentStyle: { backgroundColor: colors.ground },
         }}>

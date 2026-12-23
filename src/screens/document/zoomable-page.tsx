@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -67,7 +67,9 @@ export function ZoomablePage({ document, index, frame, onZoomChange, onDismiss }
 
   // Claims the touch as soon as a second finger lands. Without it, Android's page list takes the
   // first finger's sideways movement and turns the page before the pinch is recognised.
+  // iOS already gives the pinch priority.
   const twoFingers = Gesture.Manual()
+    .enabled(Platform.OS === 'android')
     .onTouchesDown((event, manager) => {
       if (event.numberOfTouches > 1) manager.activate();
     })
