@@ -1,0 +1,10 @@
+{
+  "name": "page-scanner",
+  "version": "1.0.0",
+  "description": "Finds pages in the camera and in pictures, and flattens them",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "specs": "nitrogen"
+  }
+}

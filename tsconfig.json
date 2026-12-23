@@ -11,6 +11,9 @@
       ],
       "pdf-pages": [
         "./modules/pdf-pages"
+      ],
+      "page-scanner": [
+        "./modules/page-scanner"
       ]
     },
     "types": [
