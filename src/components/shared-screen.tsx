@@ -20,6 +20,7 @@ export function useSharedTag(
     | 'folder-detail'
     | 'folder-panel'
     | 'doc-page'
+    | 'scan-page'
     | 'tab-bar',
   id: string
 ) {

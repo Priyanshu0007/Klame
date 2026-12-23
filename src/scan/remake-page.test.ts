@@ -4,7 +4,7 @@ import { rootReducer } from '@/store/root';
 import { scanPageAdded, scanPageRemoved, type ScanPage } from '@/store/scan-slice';
 import { scanPage } from '@/store/test-fixtures';
 
-import { remakePage } from './remake-page';
+import { remakePage, turnPage } from './remake-page';
 
 /** A flattener whose results arrive when the test says so. */
 function slowFlatten() {
@@ -33,7 +33,7 @@ test('the old picture stays until the new one is ready', async () => {
 
 test('two quick turns are both made, and a late first result is ignored', async () => {
   const { store, page, flatten, waiting } = setUp();
-  const turn = () => store.dispatch(remakePage('1', { turns: page().turns + 1 }, flatten));
+  const turn = () => store.dispatch(turnPage('1', flatten));
   const work = [turn(), turn()];
   expect(waiting.map((job) => job.page.turns)).toEqual([1, 2]);
   waiting[1].done('second.jpg');
@@ -57,4 +57,12 @@ test('a page deleted while it is being made stays deleted', async () => {
   waiting[0].done('late.jpg');
   await work;
   expect(store.getState().scan.pages).toEqual([]);
+});
+
+test('after four turns a page is upright again', async () => {
+  const { store, page, flatten, waiting } = setUp();
+  const work = [1, 2, 3, 4].map(() => store.dispatch(turnPage('1', flatten)));
+  waiting.forEach((job, index) => job.done(`${index}.jpg`));
+  await Promise.all(work);
+  expect(page()).toMatchObject({ turns: 0, flat: '3.jpg' });
 });

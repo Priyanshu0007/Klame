@@ -52,6 +52,23 @@ export function isConvex(corners: PageCorners) {
   });
 }
 
+/** The shape without what is outside the picture, or nothing when that leaves no page. */
+export function insidePicture(corners: PageCorners): PageCorners | undefined {
+  const cut = {
+    topLeft: inside(corners.topLeft),
+    topRight: inside(corners.topRight),
+    bottomRight: inside(corners.bottomRight),
+    bottomLeft: inside(corners.bottomLeft),
+  };
+  return isConvex(cut) ? cut : undefined;
+}
+
+export function areaOf(corners: PageCorners) {
+  'worklet';
+  const { topLeft, topRight, bottomRight, bottomLeft } = corners;
+  return Math.abs(cross(minus(bottomRight, topLeft), minus(bottomLeft, topRight))) / 2;
+}
+
 /** Corners are from 0 to 1 across the picture. A move that would fold the page changes nothing. */
 export function moveCorner(corners: PageCorners, name: CornerName, to: PagePoint): PageCorners {
   'worklet';
@@ -114,4 +131,16 @@ export function clockwise(points: PagePoint[], last?: PageCorners): PageCorners 
     }
   }
   return best;
+}
+
+/** The shape on the way from one to another, where `along` goes from 0 to 1. */
+export function between(from: PageCorners, to: PageCorners, along: number): PageCorners {
+  'worklet';
+  const point = (a: PagePoint, b: PagePoint) => ({ x: a.x + (b.x - a.x) * along, y: a.y + (b.y - a.y) * along });
+  return {
+    topLeft: point(from.topLeft, to.topLeft),
+    topRight: point(from.topRight, to.topRight),
+    bottomRight: point(from.bottomRight, to.bottomRight),
+    bottomLeft: point(from.bottomLeft, to.bottomLeft),
+  };
 }

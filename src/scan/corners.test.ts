@@ -1,4 +1,14 @@
-import { clockwise, isConvex, largestMove, moveCorner, moveSide, wholePicture } from './corners';
+import {
+  areaOf,
+  between,
+  clockwise,
+  insidePicture,
+  isConvex,
+  largestMove,
+  moveCorner,
+  moveSide,
+  wholePicture,
+} from './corners';
 
 const page = {
   topLeft: { x: 0.2, y: 0.1 },
@@ -69,4 +79,25 @@ test('a page turned by about 45 degrees keeps its corners where they were', () =
     expect(largestMove(last, next)).toBeLessThan(12);
     last = next;
   }
+});
+
+test('halfway between two shapes every corner is halfway', () => {
+  expect(between(wholePicture, page, 0)).toEqual(wholePicture);
+  expect(between(wholePicture, page, 1)).toEqual(page);
+  expect(between(wholePicture, page, 0.5).topLeft).toEqual({ x: 0.1, y: 0.05 });
+});
+
+test('the area of a shape', () => {
+  expect(areaOf(wholePicture)).toBeCloseTo(1);
+  expect(areaOf(moveSide(wholePicture, 'left', { x: 0.5, y: 0 }))).toBeCloseTo(0.5);
+});
+
+test('a page found partly outside the picture is cut off at its edge', () => {
+  const found = { ...page, topRight: { x: 1.16, y: -0.1 } };
+  expect(insidePicture(found)).toEqual({ ...page, topRight: { x: 1, y: 0 } });
+});
+
+test('a found page that has no usable shape inside the picture is no page', () => {
+  const flat = { x: 1.2, y: 0.5 };
+  expect(insidePicture({ ...page, topRight: flat, bottomRight: { x: 1.4, y: 0.5 } })).toBeUndefined();
 });

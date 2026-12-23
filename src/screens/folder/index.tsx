@@ -62,7 +62,7 @@ function FolderContents({ folder }: { folder: Folder }) {
   const dispatch = useAppDispatch();
   const groups = useAppSelector((state) => selectMonthGroups(state, id));
   const sort = useAppSelector((state) => selectFolderSort(state, id));
-  const { addFiles, importing, sheets } = useAddFiles(id);
+  const { addFiles, importing, sheets } = useAddFiles({ into: id });
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [moving, setMoving] = useState<VaultDocument>();
   const frontTag = useSharedTag('folder-front', id);

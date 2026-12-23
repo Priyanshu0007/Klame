@@ -4,7 +4,7 @@ import { pageScanner } from 'page-scanner';
 import { clearScans, importDeps, scanFolder } from '@/files/vault-files';
 import type { ScanPage } from '@/store/scan-slice';
 
-import { wholePicture } from './corners';
+import { insidePicture, wholePicture } from './corners';
 import { writePdf } from './pdf';
 import type { Flatten } from './remake-page';
 import type { SaveDeps } from './save-scan';
@@ -38,7 +38,8 @@ export async function keepPhoto(path: string) {
   return kept.uri;
 }
 
-export const findPage = (photo: string) => track(pageScanner.findPage(photo));
+export const findPage = (photo: string) =>
+  track(pageScanner.findPage(photo)).then((corners) => corners && insidePicture(corners));
 
 export const flatten: Flatten = (page) => track(makeFlat(page));
 
