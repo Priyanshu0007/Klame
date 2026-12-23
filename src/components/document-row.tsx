@@ -11,7 +11,7 @@ import { useAppDispatch, useAppSelector } from '@/store';
 import { selectFolder } from '@/store/selectors';
 import type { VaultDocument } from '@/store/types';
 import { documentRemoved } from '@/store/vault-slice';
-import { rowPageWidth, space, useColors } from '@/theme';
+import { edgeWidth, rowPageWidth, space, useColors } from '@/theme';
 import { formatDate, formatSize } from '@/utils/format';
 
 import { AppText } from './app-text';
@@ -28,6 +28,9 @@ type Props = {
   background: string;
   onMove: (document: VaultDocument) => void;
 };
+
+/** Leaves the edge of the screen to the swipe that goes back, which a row would otherwise catch. */
+const offTheEdge = { left: -edgeWidth };
 
 /** A file in a list. Swiping left offers Move and Delete. */
 export function DocumentRow({ document, showFolder, background, onMove }: Props) {
@@ -48,6 +51,7 @@ export function DocumentRow({ document, showFolder, background, onMove }: Props)
   return (
     <ReanimatedSwipeable
       ref={swipeable}
+      hitSlop={offTheEdge}
       friction={1.6}
       rightThreshold={56}
       overshootRight={false}

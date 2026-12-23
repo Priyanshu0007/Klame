@@ -12,5 +12,6 @@ export const type = {
   button: { fontFamily: semibold, fontSize: 17, lineHeight: 22 },
   body: { fontFamily: regular, fontSize: 16, lineHeight: 23 },
   label: { fontFamily: semibold, fontSize: 14, lineHeight: 19 },
+  tab: { fontFamily: semibold, fontSize: 12, lineHeight: 16 },
   meta: { fontFamily: regular, fontSize: 14, lineHeight: 19, fontVariant: ['tabular-nums'] },
 } as const satisfies Record<string, TextStyle>;

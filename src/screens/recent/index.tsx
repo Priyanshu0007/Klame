@@ -8,6 +8,7 @@ import { AppText } from '@/components/app-text';
 import { DocumentRow } from '@/components/document-row';
 import { EmptyState } from '@/components/empty-state';
 import { MoveSheet } from '@/components/sheets/move-sheet';
+import { useTabBar } from '@/hooks/use-tab-bar';
 import { useAppSelector } from '@/store';
 import { selectRecentGroups } from '@/store/selectors';
 import type { VaultDocument } from '@/store/types';
@@ -19,6 +20,7 @@ import { LargePage } from './large-page';
 export function Recent() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const tabBar = useTabBar();
   const [now, setNow] = useState(Date.now);
   const groups = useAppSelector((state) => selectRecentGroups(state, now));
   const [moving, setMoving] = useState<{ document?: VaultDocument; open: boolean }>({ open: false });
@@ -29,13 +31,13 @@ export function Recent() {
   const move = (document: VaultDocument) => setMoving({ document, open: true });
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.ground }]}>
+    <View collapsable={false} style={[styles.screen, { backgroundColor: colors.ground }]}>
       <FlashList
         data={groupItems(groups, 'Today')}
         keyExtractor={(item) => item.key}
         getItemType={(item) => item.type}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: insets.bottom + 72 }}
+        contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: tabBar.listEnd }}
         ListHeaderComponent={
           <AppText
             variant="screenTitle"

@@ -8,7 +8,7 @@ import { RoundButton } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { useAddFiles } from '@/components/sheets/add-files';
 import { FolderEditor } from '@/components/sheets/folder-editor';
-import { useSolidTabBarHeight } from '@/hooks/use-tab-bar-height';
+import { useTabBar } from '@/hooks/use-tab-bar';
 import { useAppSelector } from '@/store';
 import { selectFolderSummaries } from '@/store/selectors';
 import { space, useColors } from '@/theme';
@@ -24,7 +24,7 @@ export function Home() {
   const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const tabBar = useSolidTabBarHeight();
+  const tabBar = useTabBar();
   const { fontScale } = useWindowDimensions();
   const summaries = useAppSelector(selectFolderSummaries);
   const { addFiles, sheets } = useAddFiles();
@@ -48,11 +48,10 @@ export function Home() {
   const lastHeight = Math.max(LAST_FOLDER_HEIGHT, viewport - headerHeight - lastTop + space.xxl);
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.ground }]}>
+    <View collapsable={false} style={[styles.screen, { backgroundColor: colors.ground }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
-        style={{ marginBottom: tabBar }}
         onLayout={(event) => setViewport(event.nativeEvent.layout.height)}>
         <View
           style={[styles.header, { paddingTop: insets.top + space.md }]}
@@ -89,8 +88,9 @@ export function Home() {
                 summary={summary}
                 index={index}
                 top={index * step}
-                visible={index === summaries.length - 1 ? lastHeight : step}
-                height={index === summaries.length - 1 ? lastHeight : LAST_FOLDER_HEIGHT}
+                visible={index === summaries.length - 1 ? lastHeight - space.xxl - tabBar.top : step}
+                // All reach the same line, so nothing shows under a folder once those in front leave.
+                height={lastTop + lastHeight - index * step}
                 away={openIndex !== null && index > openIndex}
                 opening={openIndex === index}
                 onPress={openFolder}

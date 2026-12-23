@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/app-text';
 import { FolderMark } from '@/components/folder-mark';
 import { sortLabels, SortSheet } from '@/components/sheets/sort-sheet';
+import { useTabBar } from '@/hooks/use-tab-bar';
 import { deleteEverything, useAppDispatch, useAppSelector } from '@/store';
 import { selectDocuments, selectStorageUsed } from '@/store/selectors';
 import { defaultSortSet, themeSet } from '@/store/settings-slice';
@@ -23,17 +24,18 @@ const themes: { value: ThemeChoice; label: string }[] = [
 export function Settings() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const tabBar = useTabBar();
   const dispatch = useAppDispatch();
   const { theme, defaultSort } = useAppSelector((state) => state.settings);
   const [sorting, setSorting] = useState(false);
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.ground }]}>
+    <View collapsable={false} style={[styles.screen, { backgroundColor: colors.ground }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + space.md, paddingBottom: insets.bottom + 72 },
+          { paddingTop: insets.top + space.md, paddingBottom: tabBar.listEnd },
         ]}>
         <AppText
           variant="screenTitle"

@@ -1,12 +1,12 @@
 import { FlashList } from '@shopify/flash-list';
 import { useDeferredValue, useState } from 'react';
 import { Platform } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { DocumentRow } from '@/components/document-row';
 import { EmptyState } from '@/components/empty-state';
 import { MoveSheet } from '@/components/sheets/move-sheet';
+import { useTabBar } from '@/hooks/use-tab-bar';
 import { useAppSelector } from '@/store';
 import { selectSearch } from '@/store/selectors';
 import type { VaultDocument } from '@/store/types';
@@ -17,7 +17,7 @@ import { SearchBar } from './search-bar';
 
 export function Search() {
   const colors = useColors();
-  const insets = useSafeAreaInsets();
+  const tabBar = useTabBar();
   const [text, setText] = useState('');
   // Typing stays smooth while a long list of results catches up.
   const query = useDeferredValue(text.trim());
@@ -36,7 +36,7 @@ export function Search() {
         style={{ backgroundColor: colors.ground }}
         contentContainerStyle={{
           // iOS already keeps the list clear of the tab bar.
-          paddingBottom: Platform.OS === 'android' ? insets.bottom + 72 : space.xxxl,
+          paddingBottom: Platform.OS === 'android' ? tabBar.listEnd : space.xxxl,
         }}
         ListHeaderComponent={
           results.length > 0 ? (

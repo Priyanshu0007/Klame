@@ -57,30 +57,24 @@ function Tabs() {
 
   return (
     <NativeTabs
-      hidden={inDocument}
+      // iOS draws its floating glass bar. Android's cannot float, so screens there draw `TabBar`.
+      hidden={Platform.OS === 'android' || inDocument}
       tintColor={colors.ink}
-      labelStyle={{ fontFamily: 'Archivo-SemiBold' }}
-      // iOS draws its glass bar. These are for Android, which would hide most labels.
-      {...(Platform.OS === 'android' && {
-        labelVisibilityMode: 'labeled',
-        backgroundColor: colors.panel,
-        indicatorColor: colors.line,
-        rippleColor: colors.line,
-      })}>
+      labelStyle={{ fontFamily: 'Archivo-SemiBold' }}>
       <NativeTabs.Trigger name="(home)" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Icon sf={{ default: 'folder', selected: 'folder.fill' }} md="folder" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'folder', selected: 'folder.fill' }} />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(recent)" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Icon sf={{ default: 'clock', selected: 'clock.fill' }} md="schedule" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'clock', selected: 'clock.fill' }} />
         <NativeTabs.Trigger.Label>Recent</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(settings)" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Icon sf="slider.horizontal.3" md="tune" />
+        <NativeTabs.Trigger.Icon sf="slider.horizontal.3" />
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(search)" disableAutomaticContentInsets role="search">
-        <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
+        <NativeTabs.Trigger.Icon sf="magnifyingglass" />
         <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>

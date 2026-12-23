@@ -14,7 +14,13 @@ export const useTab = () => use(TabContext);
  * one tab never animates to the same document in another.
  */
 export function useSharedTag(
-  kind: 'folder-front' | 'folder-name' | 'folder-detail' | 'folder-panel' | 'doc-page',
+  kind:
+    | 'folder-front'
+    | 'folder-name'
+    | 'folder-detail'
+    | 'folder-panel'
+    | 'doc-page'
+    | 'tab-bar',
   id: string
 ) {
   return `${kind}-${useTab()}-${id}`;

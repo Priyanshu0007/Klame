@@ -13,3 +13,7 @@ export const radius = {
 export const rowPageWidth = 52;
 /** The smallest comfortable size for something you tap. */
 export const touchSize = 48;
+/** The tab bar the app draws on Android. `gap` is between it and the bottom safe area. */
+export const floatingBar = { height: 64, gap: 8 } as const;
+/** The strip at the left of the screen where a swipe goes back on iOS. */
+export const edgeWidth = 24;

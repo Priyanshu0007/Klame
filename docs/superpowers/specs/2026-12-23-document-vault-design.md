@@ -7,7 +7,7 @@ A Google Drive-style app for invoices, insurance papers and related documents. E
 ## Decided by the user
 
 - Files come in through Expo's document picker.
-- Native tab bar with four tabs, including Home (all folders), Recent and Settings.
+- Native tab bar with four tabs, including Home (all folders), Recent and Settings. It floats over the content on both platforms.
 - Folders are the user's categories. Files live inside folders. Sort by date.
 - Bottom sheets: `@swmansion/react-native-bottom-sheet`.
 - Shared element transitions used heavily, on the latest Reanimated.
@@ -72,9 +72,9 @@ Sorts: newest first (default), oldest first, name A to Z, largest first. A folde
 | Folder in the drawer | Folder screen | front panel, name, line under the name, list panel |
 | File row or large page (folder, Recent, Search) | Document | page image |
 
-While a folder opens, the folders in front of it slide down out of view, and slide back on return. The list panel carries the folder's first files with it, so it never moves empty. Pressing a folder lifts only its back, because a shared view that has moved would start from the wrong place. On Android the screens end above the solid tab bar, so nothing passes over it. The folder name keeps one font size on both ends, because font size does not animate. No transition involves a native header, a tab switch or a sheet. Reduced motion replaces movement with a fade.
+While a folder opens, the folders in front of it slide down out of view, and slide back on return. The list panel carries the folder's first files with it, so it never moves empty. Pressing a folder lifts only its back, because a shared view that has moved would start from the wrong place. The tab bar floats over the content and stays still while folders move. iOS uses its own glass bar. Android's system bar cannot float, so the app draws a floating bar there, as a shared view that waits in place above the others. On iOS shared views move above the system bar, so an opening folder keeps clear of it until it lands. The folder name keeps one font size on both ends, because font size does not animate. No transition involves a native header, a tab switch or a sheet. Reduced motion replaces movement with a fade.
 
-On iOS, only a swipe from the screen's edge goes back, and the page or folder follows the finger. The full screen back swipe is off because it would take the drag that pulls a page down.
+On iOS, a swipe from the screen's left edge goes back with the same movement as the Back button. It does not follow the finger: on screens with their own animation, the stack reports a swipe's progress as 0 and then 1, which makes the folder jump. The stack's own swipes are off. Rows and pages leave the edge to this swipe.
 
 ## Error handling
 

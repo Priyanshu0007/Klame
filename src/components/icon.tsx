@@ -12,6 +12,9 @@ const symbols = {
   more: { ios: 'ellipsis', android: 'more_horiz' },
   move: { ios: 'folder', android: 'drive_file_move' },
   newFolder: { ios: 'folder.badge.plus', android: 'create_new_folder' },
+  recent: { ios: 'clock', android: 'schedule' },
+  search: { ios: 'magnifyingglass', android: 'search' },
+  settings: { ios: 'slider.horizontal.3', android: 'tune' },
   share: { ios: 'square.and.arrow.up', android: 'share' },
   sort: { ios: 'arrow.up.arrow.down', android: 'swap_vert' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
