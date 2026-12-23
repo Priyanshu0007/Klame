@@ -1,4 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
 
 const symbols = {
   add: { ios: 'plus', android: 'add' },
@@ -21,15 +22,21 @@ type Props = { name: IconName; color: string; size?: number };
 
 /** Decorative: whatever contains the icon carries the accessible label. */
 export function Icon({ name, color, size = 22 }: Props) {
+  const { fontScale } = useWindowDimensions();
   return (
     <SymbolView
       name={symbols[name]}
-      size={size}
+      // Android draws symbols as text, which would outgrow the box at large text sizes.
+      size={Platform.OS === 'android' ? size / fontScale : size}
       tintColor={color}
       weight="semibold"
-      style={{ width: size, height: size }}
+      style={[styles.box, { width: size, height: size }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     />
   );
 }
+
+const styles = StyleSheet.create({
+  box: { alignItems: 'center', justifyContent: 'center' },
+});

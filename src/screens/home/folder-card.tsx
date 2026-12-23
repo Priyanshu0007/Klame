@@ -27,6 +27,9 @@ const TAB_HEIGHT = 50;
 const FRONT_TOP = 44;
 const NAME_TOP = FRONT_TOP + 14;
 const MAX_TEXT_SCALE = 1.4;
+/** Where the back of the folder starts, covering the lower part of its tab. */
+const BACK_TOP = 24;
+const MAX_COUNT_SCALE = 1.2;
 /** Tabs step along the folder like the tabs in a real drawer. */
 const TAB_POSITIONS = [0.05, 0.5, 0.92, 0.24, 0.72];
 
@@ -55,6 +58,7 @@ export function FolderCard({ summary, index, top, height, visible, away, onPress
   const nameTag = useSharedTag('folder-name', folder.id);
   const panelTag = useSharedTag('folder-panel', folder.id);
 
+  const countScale = Math.min(Math.max(fontScale, 1), MAX_COUNT_SCALE);
   const width = screenWidth - space.md * 2;
   const position = TAB_POSITIONS[index % TAB_POSITIONS.length];
   const tabLeft = 18 + position * (width - TAB_WIDTH - 36);
@@ -95,7 +99,12 @@ export function FolderCard({ summary, index, top, height, visible, away, onPress
                 d="M0 24C7 24 12 19 12 12C12 5 18 0 26 0H116C124 0 130 5 130 12C130 19 135 24 142 24V50H0Z"
               />
             </Svg>
-            <AppText variant="label" tone="onFolder" maxFontSizeMultiplier={1.2} style={styles.count}>
+            <AppText
+              variant="label"
+              tone="onFolder"
+              maxFontSizeMultiplier={MAX_COUNT_SCALE}
+              // Sits right on top of the folder's back, so larger text grows upwards.
+              style={[styles.count, { marginTop: BACK_TOP - type.label.lineHeight * countScale }]}>
               {countLabel(count, 'file')}
             </AppText>
           </View>
@@ -146,10 +155,10 @@ export function FolderCard({ summary, index, top, height, visible, away, onPress
 const styles = StyleSheet.create({
   card: { position: 'absolute', left: space.md, right: space.md },
   tab: { position: 'absolute', top: 0, width: TAB_WIDTH, height: TAB_HEIGHT },
-  count: { textAlign: 'center', marginTop: 5 },
+  count: { textAlign: 'center' },
   back: {
     position: 'absolute',
-    top: 24,
+    top: BACK_TOP,
     left: 0,
     right: 0,
     bottom: 0,
