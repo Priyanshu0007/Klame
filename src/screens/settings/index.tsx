@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { FolderMark } from '@/components/folder-mark';
+import { SegmentedControl } from '@/components/segmented-control';
 import { sortLabels, SortSheet } from '@/components/sheets/sort-sheet';
 import { useTabBar } from '@/hooks/use-tab-bar';
 import { deleteEverything, useAppDispatch, useAppSelector } from '@/store';
@@ -12,8 +13,6 @@ import { defaultSortSet, themeSet } from '@/store/settings-slice';
 import type { ThemeChoice } from '@/store/types';
 import { folderColors, space, useColors } from '@/theme';
 import { countLabel, formatSize } from '@/utils/format';
-
-import { SegmentedControl } from './segmented-control';
 
 const themes: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'System' },

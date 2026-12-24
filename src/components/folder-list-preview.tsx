@@ -26,7 +26,7 @@ export function EmptyFolder({ onAdd }: { onAdd?: () => void }) {
   return (
     <EmptyState
       title="No files here yet"
-      message="Add a PDF or a photo of a paper."
+      message="Scan a paper, or add a PDF or a photo."
       action={{ title: 'Add files', onPress: () => onAdd?.() }}
     />
   );

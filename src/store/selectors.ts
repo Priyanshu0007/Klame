@@ -16,6 +16,11 @@ export const selectFolder = (state: RootState, id: string) =>
   selectFolders(state).find((f) => f.id === id);
 export const selectDocument = (state: RootState, id: string) =>
   selectDocuments(state).find((d) => d.id === id);
+/** The folder used last, to suggest for new files. */
+export const selectLikelyFolder = (state: RootState) =>
+  selectFolder(state, selectDocuments(state).at(-1)?.folderId ?? '') ?? selectFolders(state)[0];
+export const selectScanPage = (state: RootState, id: string) =>
+  state.scan.pages.find((p) => p.id === id);
 export const selectFolderSort = (state: RootState, id: string) =>
   selectFolder(state, id)?.sort ?? selectDefaultSort(state);
 

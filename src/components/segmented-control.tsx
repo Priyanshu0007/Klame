@@ -10,9 +10,17 @@ type Props<T extends string> = {
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /** What it lies on, so that its own background shows. */
+  on?: 'panel' | 'ground';
 };
 
-export function SegmentedControl<T extends string>({ label, options, value, onChange }: Props<T>) {
+export function SegmentedControl<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  on = 'panel',
+}: Props<T>) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const segment = width / options.length;
@@ -22,7 +30,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={[styles.track, { backgroundColor: colors.ground }]}>
+      style={[styles.track, { backgroundColor: on === 'panel' ? colors.ground : colors.panel }]}>
       <View style={styles.inner} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         <Animated.View
           style={[

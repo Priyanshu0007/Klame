@@ -14,8 +14,8 @@ export default function TabStack({ segment }: { segment: string }) {
         screenLayout={({ children, route }) => (
           <SharedScreen>
             {children}
-            {/* A document gets the whole screen. */}
-            {!route.name.startsWith('document') && <TabBar />}
+            {/* A document and the camera get the whole screen. */}
+            {!/^(document|scan)/.test(route.name) && <TabBar />}
           </SharedScreen>
         )}
         screenOptions={{

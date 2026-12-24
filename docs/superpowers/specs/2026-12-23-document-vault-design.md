@@ -6,7 +6,7 @@ A Google Drive-style app for invoices, insurance papers and related documents. E
 
 ## Decided by the user
 
-- Files come in through Expo's document picker.
+- Files come in through Expo's document picker, and since 24 December 2026 through the camera ([design](2026-12-24-camera-scan-design.md)).
 - Native tab bar with four tabs, including Home (all folders), Recent and Settings. It floats over the content on both platforms.
 - Folders are the user's categories. Files live inside folders. Sort by date.
 - Bottom sheets: `@swmansion/react-native-bottom-sheet`.
@@ -55,10 +55,10 @@ Spacing 4, 8, 12, 16, 20, 24, 32. Radius: paper 4 in rows and 7 large, folder 22
 
 ## Screens
 
-- **Home:** the drawer. Each folder's tab shows its file count, and its front shows the name and newest file. Folders overlap with 117 points showing. A round + adds files. Seeded with Invoices (gold), Insurance (fern), Receipts (tomato), Warranties (sky). Long press edits a folder.
+- **Home:** the drawer. Each folder's tab shows its file count, and its front shows the name and newest file. Folders overlap with 117 points showing. A round + scans or adds files. Seeded with Invoices (gold), Insurance (fern), Receipts (tomato), Warranties (sky). Long press edits a folder.
 - **Folder:** the folder colour fills the header, and files sit on a panel that rises over it. When sorted by date, rows are grouped by month. A pill shows the current order.
 - **Document:** the page lies on the folder's colour, nearly as wide as the screen, with the page count above and the name, date, size and folder below. Tapping the page, pinching it or its corner button opens the reading view ([design](2026-12-24-reading-view-design.md)). Share is the main button; Move and More (rename, delete) sit beside it. The tab bar is hidden here.
-- **Add files sheet:** the picked pages fan out at the top, then a list of folders, New folder, and a button naming the destination.
+- **Add files sheet:** first asks whether to scan with the camera or choose files. Then the picked pages fan out at the top, then a list of folders, New folder, and a button naming the destination.
 - **Recent:** files by last opened or added, grouped Today, Yesterday, This week, Earlier. Today shows large pages; the rest are rows with a folder-colour marker. Maximum 50.
 - **Search:** system search field on iOS. Android's hides behind an icon, so the app draws its own there and copies iOS: tapping Search opens the keyboard, the field rides on top of it (`react-native-keyboard-controller`, Android only), and with the keyboard closed it takes the tab bar's place, between a way back to the last tab and a button that closes the search. Case- and accent-insensitive match on file name and folder name.
 - **Settings:** storage used as a bar split by folder colour, theme (system, light, dark), default sort, clear all data.

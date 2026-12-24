@@ -1,3 +1,4 @@
+import { createContext, use } from 'react';
 import { useColorScheme } from 'react-native';
 
 import type { FolderColor } from '@/store/types';
@@ -35,8 +36,12 @@ const dark: Palette = {
 
 export const palettes = { light, dark };
 
+/** `<AlwaysDark value>` makes everything inside it dark in both modes, such as the camera's controls. */
+export const AlwaysDark = createContext(false);
+
 export function useIsDark() {
-  return useColorScheme() === 'dark';
+  const scheme = useColorScheme();
+  return use(AlwaysDark) || scheme === 'dark';
 }
 
 export function useColors(): Palette {

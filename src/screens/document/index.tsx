@@ -1,5 +1,5 @@
 import { useIsFocused, useRouter, type Href } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -22,18 +22,17 @@ import { useTab } from '@/components/shared-screen';
 import { Sheet } from '@/components/sheet';
 import { SheetRow } from '@/components/sheet-row';
 import { MoveSheet } from '@/components/sheets/move-sheet';
+import { NameSheet } from '@/components/sheets/name-sheet';
 import { shareDocument } from '@/files/share-document';
 import { fileExists } from '@/files/vault-files';
 import { useDocumentLook } from '@/hooks/use-document-look';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { selectDocument } from '@/store/selectors';
 import type { VaultDocument } from '@/store/types';
-import { documentOpened, documentRemoved } from '@/store/vault-slice';
+import { documentOpened, documentRemoved, documentRenamed } from '@/store/vault-slice';
 import { motion, paper, radius, space, type } from '@/theme';
 import { formatDate, formatSize } from '@/utils/format';
 import { onPageRead } from '@/utils/page-read';
-
-import { RenameSheet } from './rename-sheet';
 
 const BAR_HEIGHT = 64;
 const SIDE_MARGIN = 12;
@@ -296,7 +295,14 @@ function DocumentContents({ document }: { document: VaultDocument }) {
           </View>
         </Sheet>
         <MoveSheet open={sheet === 'move'} document={document} onClose={close} />
-        <RenameSheet open={sheet === 'rename'} document={document} onClose={close} />
+        <NameSheet
+          open={sheet === 'rename'}
+          title="Rename file"
+          label="File name"
+          name={document.name}
+          onSave={(name) => dispatch(documentRenamed({ id, name }))}
+          onClose={close}
+        />
       </View>
     </EdgeSwipe>
   );

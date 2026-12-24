@@ -64,13 +64,13 @@ const searchEvents = Platform.select({
 
 function Tabs() {
   const colors = useColors();
-  // A document gets the whole screen, with its own buttons at the bottom.
-  const inDocument = useSegments().some((segment) => segment === 'document');
+  // A document and the camera get the whole screen, with their own buttons at the bottom.
+  const fullScreen = useSegments().some((segment) => segment === 'document' || segment === 'scan');
 
   return (
     <NativeTabs
       // iOS draws its floating glass bar. Android's cannot float, so screens there draw `TabBar`.
-      hidden={Platform.OS === 'android' || inDocument}
+      hidden={Platform.OS === 'android' || fullScreen}
       tintColor={colors.ink}
       labelStyle={{ fontFamily: 'Archivo-SemiBold' }}>
       <NativeTabs.Trigger name="(home)" disableAutomaticContentInsets>

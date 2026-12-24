@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["pagescanner"],
+  "ios": { "iosModuleName": "PageScanner" },
+  "android": { "androidNamespace": ["pagescanner"], "androidCxxLibName": "PageScanner" },
+  "autolinking": {
+    "PageScanner": {
+      "ios": { "language": "swift", "implementationClassName": "HybridPageScanner" },
+      "android": { "language": "kotlin", "implementationClassName": "HybridPageScanner" }
+    }
+  },
+  "ignorePaths": ["**/node_modules"]
+}

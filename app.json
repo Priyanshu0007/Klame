@@ -8,7 +8,10 @@
     "scheme": "klame",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.anonymous.Klame"
+      "bundleIdentifier": "com.anonymous.Klame",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Klame uses the camera to scan papers and take photos for your folders."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +20,13 @@
         "monochromeImage": "./assets/images/android-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.Klame"
+      "package": "com.anonymous.Klame",
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-router",

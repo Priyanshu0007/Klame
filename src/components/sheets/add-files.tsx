@@ -1,33 +1,38 @@
 import { impactAsync, ImpactFeedbackStyle, notificationAsync, NotificationFeedbackType } from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { FolderList } from '@/components/folder-list';
-import { PagePreview } from '@/components/page-image';
 import { Sheet } from '@/components/sheet';
+import { SheetRow } from '@/components/sheet-row';
 import { importDocuments, type PickedFile } from '@/files/import-documents';
 import { pickFiles, previewPicked } from '@/files/pick-files';
 import { clearTemporaryCopies, importDeps } from '@/files/vault-files';
-import { useAppDispatch, useAppSelector, useAppStore } from '@/store';
-import { selectDocuments, selectFolders } from '@/store/selectors';
+import { useAppDispatch, useAppStore } from '@/store';
+import { selectDocuments, selectFolder, selectLikelyFolder } from '@/store/selectors';
 import { documentsAdded } from '@/store/vault-slice';
 import { space } from '@/theme';
-import { countLabel } from '@/utils/format';
 
+import { ChooseFolder, FAN_SIZE } from './choose-folder';
 import { FolderEditor } from './folder-editor';
 
-const FAN_SIZE = 3;
+type Step = 'closed' | 'source' | 'choose' | 'new-folder' | 'failed';
 
-type Step = 'closed' | 'choose' | 'new-folder' | 'failed';
+type Options = {
+  /** Where the files go. Asks for a folder when missing. */
+  into?: string;
+  onAdded?: () => void;
+};
 
 /**
- * Picks files and imports them. Asks for a folder first, unless `intoFolder` says where they go.
- * Render `sheets` once in the screen and call `addFiles` from its buttons.
+ * Adds files from the camera or from the phone. Render `sheets` once in the screen and call
+ * `addFiles` from its buttons, or `chooseFiles` to go straight to the phone's files.
  */
-export function useAddFiles(intoFolder?: string) {
+export function useAddFiles({ into, onAdded }: Options = {}) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const store = useAppStore();
   const [step, setStep] = useState<Step>('closed');
   const [picked, setPicked] = useState<PickedFile[]>([]);
@@ -50,10 +55,12 @@ export function useAddFiles(intoFolder?: string) {
     void notificationAsync(
       result.failed.length > 0 ? NotificationFeedbackType.Error : NotificationFeedbackType.Success
     );
+    if (result.failed.length === 0) onAdded?.();
   };
 
-  const addFiles = async () => {
+  const chooseFiles = async () => {
     if (importing) return;
+    setStep('closed');
     let files: PickedFile[];
     try {
       files = await pickFiles();
@@ -68,17 +75,24 @@ export function useAddFiles(intoFolder?: string) {
       return;
     }
     if (files.length === 0) return;
-    if (intoFolder) {
-      await runImport(files, intoFolder);
+    if (into) {
+      await runImport(files, into);
       return;
     }
-    const state = store.getState();
-    const lastUsed = selectDocuments(state).at(-1)?.folderId;
     setPicked(files);
     setPreviews([]);
-    setFolderId(lastUsed ?? selectFolders(state)[0]?.id ?? '');
+    setFolderId(selectLikelyFolder(store.getState())?.id ?? '');
     setStep('choose');
     setPreviews(await Promise.all(files.slice(0, FAN_SIZE).map(previewPicked)));
+  };
+
+  const scan = () => {
+    setStep('closed');
+    router.navigate({ pathname: '/(home)/scan', params: into ? { into } : {} });
+  };
+
+  const addFiles = () => {
+    if (!importing) setStep('source');
   };
 
   const close = () => {
@@ -87,12 +101,19 @@ export function useAddFiles(intoFolder?: string) {
 
   const sheets = (
     <>
+      <Sheet
+        open={step === 'source'}
+        onClose={close}
+        title={`Add to ${(into && selectFolder(store.getState(), into)?.name) || 'Klame'}`}>
+        <SheetRow title="Scan with camera" icon="camera" onPress={scan} />
+        <SheetRow title="Choose files" icon="file" onPress={() => void chooseFiles()} />
+      </Sheet>
       <Sheet open={step === 'choose'} onClose={close}>
         <ChooseFolder
           count={picked.length}
           previews={previews}
           folderId={folderId}
-          importing={importing}
+          saving={importing}
           onSelect={(id) => {
             setFolderId(id);
             void impactAsync(ImpactFeedbackStyle.Light);
@@ -130,74 +151,10 @@ export function useAddFiles(intoFolder?: string) {
     </>
   );
 
-  return { addFiles, importing, sheets };
-}
-
-type ChooseFolderProps = {
-  count: number;
-  previews: (string | null)[];
-  folderId: string;
-  importing: boolean;
-  onSelect: (id: string) => void;
-  onNewFolder: () => void;
-  onConfirm: () => void;
-};
-
-function ChooseFolder(props: ChooseFolderProps) {
-  const { count, previews, folderId, importing, onSelect, onNewFolder, onConfirm } = props;
-  const folder = useAppSelector((state) => selectFolders(state).find((f) => f.id === folderId));
-  const fan = Math.min(count, FAN_SIZE);
-
-  return (
-    <>
-      <View style={styles.fan} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {Array.from({ length: fan }, (_, index) => {
-          const offset = index - (fan - 1) / 2;
-          return (
-            <View
-              key={index}
-              style={[
-                styles.fanPage,
-                {
-                  transform: [
-                    { translateX: offset * 40 },
-                    { translateY: Math.abs(offset) * 8 },
-                    { rotate: `${offset * 9}deg` },
-                  ],
-                },
-              ]}>
-              <PagePreview uri={previews[index] ?? null} style={StyleSheet.absoluteFill} />
-            </View>
-          );
-        })}
-      </View>
-      <AppText variant="folderName" accessibilityRole="header" style={styles.question}>
-        {count === 1 ? 'Where does this go?' : `Where do these ${count} go?`}
-      </AppText>
-      <FolderList selected={folderId} onSelect={onSelect} onNewFolder={onNewFolder} />
-      <View style={styles.confirm}>
-        <Button
-          title={folder ? `Add ${countLabel(count, 'file')} to ${folder.name}` : 'Choose a folder'}
-          disabled={!folder}
-          loading={importing}
-          onPress={onConfirm}
-        />
-      </View>
-    </>
-  );
+  return { addFiles, chooseFiles, importing, sheets };
 }
 
 const styles = StyleSheet.create({
-  fan: { height: 122, marginTop: space.lg, alignItems: 'center' },
-  fanPage: {
-    position: 'absolute',
-    width: 78,
-    height: 101,
-    borderRadius: 4,
-    boxShadow: '0 3px 10px rgba(22, 27, 34, 0.18)',
-  },
-  question: { textAlign: 'center', marginBottom: space.md },
-  confirm: { marginTop: space.md },
   failed: { gap: space.md },
   centered: { textAlign: 'center' },
 });

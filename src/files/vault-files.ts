@@ -56,8 +56,34 @@ export function removeDocumentFiles({ id, file, page }: VaultDocument) {
 /** Removes every copy: drawn pages, and those made for picking, previews and sharing. */
 export function clearCopies() {
   clearTemporaryCopies();
+  clearScans();
   clearCache('pages');
   void CachedImage.clearMemoryCache();
+}
+
+/**
+ * Where pictures from the camera wait until they are saved. Not in the cache: Android empties that
+ * when the phone is full, which is just when a save fails and the pages are needed again.
+ */
+export const scanFolder = new Directory(Paths.document, 'scan');
+
+/** Kept apart from the other copies, because those are also removed after a save that failed. */
+export function clearScans() {
+  attempt(() => {
+    if (scanFolder.exists) scanFolder.delete();
+  });
+  // The camera writes a picture to its own place first. One is left there when the app is stopped
+  // in the middle of taking it.
+  attempt(() => {
+    const [place, name] =
+      Platform.OS === 'ios'
+        ? [new Directory(Paths.document.parentDirectory, 'tmp'), /^[0-9A-F-]{36}\.jpe?g$/i]
+        : [new Directory(Paths.cache), /^VisionCamera_\d+\.jpe?g$/];
+    if (!place.exists) return;
+    for (const entry of place.list()) {
+      if (entry instanceof File && name.test(entry.name)) entry.delete();
+    }
+  });
 }
 
 /** Removes copies made for picking, previews and sharing. */
