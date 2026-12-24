@@ -8,6 +8,7 @@ import { insidePicture, trimmed, wholePicture } from './corners';
 import { writePdf } from './pdf';
 import type { Flatten } from './remake-page';
 import type { SaveDeps } from './save-scan';
+import { createWork } from './work';
 
 /** The long side in pixels. A4 at 200 dots per inch, which reads well when zoomed in and prints well. */
 const PAGE_SIZE = 2400;
@@ -18,17 +19,15 @@ function newFile(extension: string) {
   return new File(scanFolder, `${importDeps.createId()}.${extension}`);
 }
 
-/** Work that has started. A save waits for it, so it never writes a picture that is about to change. */
-const working = new Set<Promise<unknown>>();
+/** Pictures that are being taken or straightened, and are not in the scan yet. */
+export const newPages = createWork();
+/** Pages in the scan whose picture is being made again. */
+const changes = createWork();
 
-function track<T>(work: Promise<T>): Promise<T> {
-  const done = work.finally(() => working.delete(done));
-  working.add(done);
-  return done;
-}
-
+/** A save waits for this, so it leaves no page out and never writes a picture that is about to change. */
 export async function allMade() {
-  while (working.size > 0) await Promise.allSettled(working);
+  await newPages.settled();
+  await changes.settled();
 }
 
 /** Moves a picture out of the cache, where the camera puts it. */
@@ -38,10 +37,20 @@ export async function keepPhoto(path: string) {
   return kept.uri;
 }
 
-export const findPage = (photo: string) =>
-  track(pageScanner.findPage(photo)).then((corners) => corners && insidePicture(corners));
+/** Removes the pictures of a page that came too late for its scan. */
+export function dropPage({ photo, flat }: ScanPage) {
+  for (const picture of new Set([photo, flat])) {
+    const file = new File(picture);
+    if (file.exists) file.delete();
+  }
+}
 
-export const flatten: Flatten = (page) => track(makeFlat(page));
+export async function findPage(photo: string) {
+  const corners = await pageScanner.findPage(photo);
+  return corners && insidePicture(corners);
+}
+
+export const flatten: Flatten = (page) => changes.track(makeFlat(page));
 
 async function makeFlat({ kind, photo, photoRatio, corners, turns, look }: ScanPage) {
   // An untouched photo is kept as the camera wrote it.

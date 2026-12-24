@@ -27,7 +27,7 @@ export type ScanState = {
 
 const initialState: ScanState = { pages: [], name: null, look: 'clean' };
 
-/** Pages waiting to be saved. Kept in memory only: their pictures are in the cache. */
+/** Pages waiting to be saved. Kept in memory only: their pictures are removed at the next launch. */
 const scanSlice = createSlice({
   name: 'scan',
   initialState,

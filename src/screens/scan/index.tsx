@@ -1,8 +1,8 @@
 import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
-import { useIsFocused, useRouter } from 'expo-router';
+import { useIsFocused, useNavigation, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Alert, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -21,9 +21,10 @@ import { PressScale } from '@/components/press-scale';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useAddFiles } from '@/components/sheets/add-files';
 import { useAppActive } from '@/hooks/use-app-active';
+import { useBackButton } from '@/hooks/use-back-button';
 import { cornerNames } from '@/scan/corners';
 import { makePage } from '@/scan/make-page';
-import { clearScans } from '@/scan/scan-files';
+import { clearScans, dropPage, newPages } from '@/scan/scan-files';
 import { useAppDispatch, useAppSelector, useAppStore } from '@/store';
 import { scanCleared, scanPageAdded, scanPageChanged, type ScanPage } from '@/store/scan-slice';
 import { selectFolder, selectScanPage } from '@/store/selectors';
@@ -40,6 +41,8 @@ import { usePageFinder } from './use-page-finder';
 import { Viewfinder } from './viewfinder';
 
 type Kind = ScanPage['kind'];
+/** `asking` is while the question about leaving is open. */
+type Stage = 'scanning' | 'asking' | 'closed';
 
 const kinds: { value: Kind; label: string }[] = [
   { value: 'page', label: 'Document' },
@@ -65,43 +68,45 @@ export function ScanScreen({ into, retake }: Props) {
   const dispatch = useAppDispatch();
   const permission = useCameraPermission();
   const device = useCameraDevice('back');
+  const focused = useIsFocused();
   const [attempt, setAttempt] = useState(0);
   const [problem, setProblem] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const stage = useRef<Stage>('scanning');
 
+  const ask = (next: boolean) => {
+    stage.current = next ? 'asking' : 'scanning';
+    setAsking(next);
+  };
   const close = () => {
+    stage.current = 'closed';
     clearScans();
     dispatch(scanCleared());
     router.back();
   };
   /** Pages that are not saved are gone for good, so leaving asks first. */
   const leave = () => {
+    if (stage.current !== 'scanning') return;
     if (retake) {
       router.navigate({ pathname: '/(home)/scan/review', params: { into, at: retake } });
       return;
     }
-    const count = store.getState().scan.pages.length;
+    const count = store.getState().scan.pages.length + newPages.count();
     if (count === 0) {
       close();
       return;
     }
+    ask(true);
     Alert.alert(
       count === 1 ? 'Discard this page?' : `Discard ${count} pages?`,
       'What you scanned has not been saved yet.',
       [
         { text: 'Discard', style: 'destructive', onPress: close },
-        { text: 'Keep scanning', style: 'cancel' },
+        { text: 'Keep scanning', style: 'cancel', onPress: () => ask(false) },
       ]
     );
   };
-  const focused = useIsFocused();
-  useEffect(() => {
-    if (!focused) return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      leave();
-      return true;
-    });
-    return () => back.remove();
-  });
+  useBackButton(leave);
 
   const { chooseFiles, sheets } = useAddFiles({ into, onAdded: close });
 
@@ -128,6 +133,8 @@ export function ScanScreen({ into, retake }: Props) {
               device={device}
               into={into}
               retake={retake}
+              stage={stage}
+              paused={asking}
               onProblem={() => setProblem(true)}
             />
           ) : (
@@ -153,11 +160,19 @@ function CloseButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-type ScannerProps = Props & { device: CameraDevice; onProblem: () => void };
+type ScannerProps = Props & {
+  device: CameraDevice;
+  /** Read when a picture is ready, which can be after the camera was closed. */
+  stage: RefObject<Stage>;
+  /** Takes no pictures while a question is open. */
+  paused: boolean;
+  onProblem: () => void;
+};
 type Landing = { page: ScanPage; from: Frame; to: Frame };
 
-function Scanner({ device, into, retake, onProblem }: ScannerProps) {
+function Scanner({ device, into, retake, stage, paused, onProblem }: ScannerProps) {
   const router = useRouter();
+  const navigation = useNavigation();
   const store = useAppStore();
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
@@ -173,6 +188,7 @@ function Scanner({ device, into, retake, onProblem }: ScannerProps) {
   const [chosenKind, setKind] = useState<Kind>('page');
   const kind = retaken?.kind ?? chosenKind;
   const [flash, setFlash] = useState<FlashMode>('off');
+  const [capturing, setCapturing] = useState(false);
   const [making, setMaking] = useState(0);
   const [landing, setLanding] = useState<Landing>();
   const camera = useRef<CameraRef>(null);
@@ -184,25 +200,31 @@ function Scanner({ device, into, retake, onProblem }: ScannerProps) {
 
   const frame = viewfinderFrame(window, insets);
   const color = folder ? folderColors[folder.color].front : paper;
-  const active = focused && appActive;
+  const active = focused && appActive && !paused;
 
   const photoOutput = usePhotoOutput({ containerFormat: 'jpeg', quality: 0.92 });
 
-  const make = async (photo: Parameters<typeof makePage>[0], seen: Frame) => {
+  const make = async (path: string, seen: Frame) => {
     const { look } = store.getState().scan;
-    const { page, found } = await makePage(photo, kind, look);
+    const { page, found } = await makePage(path, kind, look);
+    if (stage.current === 'closed') {
+      dropPage(page);
+      return;
+    }
+    // Someone may be on the next screen by now, or about to leave.
+    const inFront = navigation.isFocused() && stage.current === 'scanning';
     if (retaken) {
       const { id, kind: _, ...changes } = page;
       dispatch(scanPageChanged({ id: retaken.id, changes: { ...changes, look: retaken.look } }));
-      router.navigate({ pathname: '/(home)/scan/review', params: { into, at: retaken.id } });
+      if (inFront) router.navigate({ pathname: '/(home)/scan/review', params: { into, at: retaken.id } });
       return;
     }
-    if (kind === 'page' && !found) {
+    if (inFront && kind === 'page' && !found) {
       dispatch(scanPageAdded(page));
       router.navigate({ pathname: '/(home)/scan/edges/[id]', params: { id: page.id, fresh: '1' } });
       return;
     }
-    if (reducedMotion || !stack.current) {
+    if (!inFront || reducedMotion || !stack.current) {
       dispatch(scanPageAdded(page));
       return;
     }
@@ -212,10 +234,14 @@ function Scanner({ device, into, retake, onProblem }: ScannerProps) {
     });
   };
 
-  const take = async () => {
-    if (taking.current || !active) return;
+  /** A failure is worth telling only while the scan is still there. */
+  const tell = (title: string, text: string) => {
+    if (stage.current !== 'closed') Alert.alert(title, text);
+  };
+
+  const capture = async () => {
     taking.current = true;
-    const corners = finder.current();
+    setCapturing(true);
     try {
       void impactAsync(ImpactFeedbackStyle.Medium);
       const photo = await photoOutput.capturePhotoToFile(
@@ -227,20 +253,34 @@ function Scanner({ device, into, retake, onProblem }: ScannerProps) {
         }
       );
       finder.taken();
-      const seen = corners && kind === 'page' ? boxAround(corners, frame) : frame;
-      setMaking((count) => count + 1);
-      queue.current = queue.current
-        .then(() => make(photo, seen))
-        .catch(() =>
-          Alert.alert('This page could not be kept', 'Check that this phone has free space, then take it again.')
-        )
-        .finally(() => setMaking((count) => count - 1));
+      return photo.filePath;
     } catch {
       finder.startOver();
-      Alert.alert('The picture could not be taken', 'Please try again.');
+      tell('The picture could not be taken', 'Please try again.');
+      return undefined;
     } finally {
       taking.current = false;
+      setCapturing(false);
     }
+  };
+
+  const takePage = async () => {
+    const corners = finder.current();
+    const path = await capture();
+    if (path === undefined) return;
+    const seen = corners && kind === 'page' ? boxAround(corners, frame) : frame;
+    setMaking((count) => count + 1);
+    queue.current = queue.current
+      .then(() => make(path, seen))
+      .catch(() =>
+        tell('This page could not be kept', 'Check that this phone has free space, then take it again.')
+      )
+      .finally(() => setMaking((count) => count - 1));
+    await queue.current;
+  };
+
+  const take = () => {
+    if (!taking.current && active) void newPages.track(takePage());
   };
 
   const finder = usePageFinder(camera, {
@@ -249,7 +289,7 @@ function Scanner({ device, into, retake, onProblem }: ScannerProps) {
     auto: auto && kind === 'page',
     width: frame.width,
     height: frame.height,
-    onStill: () => void take(),
+    onStill: take,
   });
 
   const hint =
@@ -297,7 +337,8 @@ function Scanner({ device, into, retake, onProblem }: ScannerProps) {
         <Viewfinder
           ref={camera}
           device={device}
-          active={active}
+          // Stays on until the picture is taken, even when the next screen is already opening.
+          active={appActive && (focused || capturing)}
           outputs={[photoOutput, finder.output]}
           turnsWithPhone={kind === 'photo'}
           outline={finder.outline}
@@ -332,7 +373,7 @@ function Scanner({ device, into, retake, onProblem }: ScannerProps) {
             label={kind === 'page' ? 'Scan the page' : 'Take a photo'}
             progress={finder.progress}
             color={color}
-            onPress={() => void take()}
+            onPress={take}
           />
           <View style={styles.side}>
             {pages.length > 0 && !retaken && (

@@ -44,3 +44,4 @@ example
 
 # build output of local modules
 /modules/*/android/build/
+/modules/*/android/.cxx/

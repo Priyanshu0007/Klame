@@ -1,4 +1,4 @@
-import type { PhotoFile } from 'react-native-vision-camera';
+import { Image } from 'react-native';
 
 import { importDeps } from '@/files/vault-files';
 import type { ScanPage } from '@/store/scan-slice';
@@ -6,15 +6,13 @@ import type { ScanPage } from '@/store/scan-slice';
 import { wholePicture } from './corners';
 import { findPage, flatten, keepPhoto } from './scan-files';
 
-type Photo = Pick<PhotoFile, 'filePath' | 'width' | 'height' | 'orientation'>;
-
-/** Turns a picture the camera just took into a page. `found` is false when it shows no page. */
-export async function makePage(photo: Photo, kind: ScanPage['kind'], look: ScanPage['look']) {
-  const file = await keepPhoto(photo.filePath);
+/** Turns the picture at `path` into a page. `found` is false when it shows no page. */
+export async function makePage(path: string, kind: ScanPage['kind'], look: ScanPage['look']) {
+  const file = await keepPhoto(path);
+  // Not the size the camera gives: that is of the pixels as they lie, before they are turned upright.
+  const { width, height } = await Image.getSize(file);
+  const photoRatio = width / height;
   const corners = kind === 'page' ? await findPage(file) : undefined;
-  // The camera writes its pixels lying on their side, and notes how to turn them.
-  const lying = photo.orientation === 'left' || photo.orientation === 'right';
-  const photoRatio = lying ? photo.height / photo.width : photo.width / photo.height;
   const page: ScanPage = {
     id: importDeps.createId(),
     kind,

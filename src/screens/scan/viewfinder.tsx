@@ -1,4 +1,4 @@
-import { type Ref } from 'react';
+import { useEffect, useEffectEvent, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -51,6 +51,16 @@ export function Viewfinder(props: Props) {
       zoom.set(next);
       scheduleOnRN(onZoom, next);
     });
+
+  // Android's camera forgets its zoom when it stops, so every start is without one.
+  const resetZoom = useEffectEvent(() => {
+    if (zoom.get() === 1) return;
+    zoom.set(1);
+    onZoom(1);
+  });
+  useEffect(() => {
+    if (!active) resetZoom();
+  }, [active]);
 
   const tap = Gesture.Tap()
     .maxDuration(400)

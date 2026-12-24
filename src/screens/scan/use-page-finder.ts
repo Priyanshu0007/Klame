@@ -33,6 +33,17 @@ type Options = {
   onStill: () => void;
 };
 
+/** The camera keeps one output for as long as it is open, while its listener changes with every drawing. */
+function createFinder() {
+  let listener: ((corners?: PageCorners) => void) | undefined;
+  return {
+    output: pageScanner.createFinder((corners) => listener?.(corners)),
+    listen(next: NonNullable<typeof listener>) {
+      listener = next;
+    },
+  };
+}
+
 /** Follows the page in front of the camera. The outline moves on the UI thread between results. */
 export function usePageFinder(camera: RefObject<CameraRef | null>, options: Options) {
   const { finding, retake, auto, width, height, onStill } = options;
@@ -44,8 +55,7 @@ export function usePageFinder(camera: RefObject<CameraRef | null>, options: Opti
   const steady = useRef(unsteady);
   const last = useRef<PageCorners>(undefined);
   const seen = useRef(0);
-  const onPage = useRef<(corners?: PageCorners) => void>(undefined);
-  const [output] = useState(() => pageScanner.createFinder((corners) => onPage.current?.(corners)));
+  const [finder] = useState(createFinder);
 
   const inView = (corners: PageCorners) => {
     try {
@@ -85,7 +95,7 @@ export function usePageFinder(camera: RefObject<CameraRef | null>, options: Opti
   };
 
   useEffect(() => {
-    onPage.current = see;
+    finder.listen(see);
   });
 
   useEffect(() => {
@@ -107,7 +117,7 @@ export function usePageFinder(camera: RefObject<CameraRef | null>, options: Opti
   }, [retake]);
 
   return {
-    output,
+    output: finder.output,
     outline,
     shown,
     progress,

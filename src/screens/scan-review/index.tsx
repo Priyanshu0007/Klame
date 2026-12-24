@@ -16,6 +16,7 @@ import { Sheet } from '@/components/sheet';
 import { ChooseFolder, FAN_SIZE } from '@/components/sheets/choose-folder';
 import { FolderEditor } from '@/components/sheets/folder-editor';
 import { NameSheet } from '@/components/sheets/name-sheet';
+import { useBackButton } from '@/hooks/use-back-button';
 import { useFolderLook } from '@/hooks/use-document-look';
 import { remakePage, turnPage } from '@/scan/remake-page';
 import { defaultScanName, saveScan } from '@/scan/save-scan';
@@ -104,7 +105,11 @@ function ReviewContents({ pages, into, at }: Props & { pages: ScanPage[] }) {
   const closeSheet = () => {
     if (!saving) setSheet(null);
   };
-  const scanMore = () => router.dismissTo({ pathname: '/(home)/scan', params: into ? { into } : {} });
+  const scanMore = () => {
+    if (!saving) router.dismissTo({ pathname: '/(home)/scan', params: into ? { into } : {} });
+  };
+  // Not a step back: after a page was taken again, that would open the camera to take it once more.
+  useBackButton(scanMore);
   const retake = () =>
     router.dismissTo({ pathname: '/(home)/scan', params: { ...(into && { into }), retake: page.id } });
 
@@ -198,7 +203,7 @@ function ReviewContents({ pages, into, at }: Props & { pages: ScanPage[] }) {
 
   return (
     <EdgeSwipe over={paging} onBack={scanMore}>
-      <View style={[styles.screen, { backgroundColor: ground }]}>
+      <View pointerEvents={saving ? 'none' : 'auto'} style={[styles.screen, { backgroundColor: ground }]}>
         <GestureDetector gesture={paging}>
           <FlatList
             ref={list}

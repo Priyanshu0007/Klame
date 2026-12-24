@@ -146,7 +146,7 @@ export function between(from: PageCorners, to: PageCorners, along: number): Page
 }
 
 /** Half of what a page loses of its width and height. */
-const TRIM = 0.0075;
+const TRIM = 0.012;
 
 /** A little smaller, so that no line of the table is left along the edges of the page. */
 export function trimmed(corners: PageCorners): PageCorners {

@@ -105,10 +105,10 @@ test('a found page that has no usable shape inside the picture is no page', () =
 
 test('a page loses a sliver on every side, so none of the table is left', () => {
   const next = trimmed(page);
-  expect(areaOf(next) / areaOf(page)).toBeCloseTo(0.985, 2);
+  expect(areaOf(next) / areaOf(page)).toBeCloseTo(0.976, 2);
   expect(next.topLeft.x).toBeGreaterThan(page.topLeft.x);
   expect(next.bottomRight.y).toBeLessThan(page.bottomRight.y);
-  expect(largestMove(page, next)).toBeLessThan(0.006);
+  expect(largestMove(page, next)).toBeLessThan(0.01);
 });
 
 test('a side at the edge of the picture has no table next to it, and is not trimmed', () => {
