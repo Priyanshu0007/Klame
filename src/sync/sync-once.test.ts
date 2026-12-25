@@ -19,7 +19,7 @@ import {
 } from '@/store/vault-slice';
 
 import { mergeItems } from './merge';
-import { readNames } from './names';
+import { newUpload, paperName, readNames } from './names';
 import { SyncError, syncOnce, type Cloud, type Phone } from './sync-once';
 
 let clock = 1000;
@@ -273,6 +273,44 @@ test('an upload that is cut off is never taken for a whole paper, and is finishe
   expect(cloud.names('paper')).toHaveLength(1);
 });
 
+test('a paper deleted before its upload was listed leaves nothing in the cloud', async () => {
+  const cloud = memoryCloud();
+  const one = newPhone(cloud);
+  one.add(paper('1', { folderId: 'invoices' }));
+  cloud.failAfter(2);
+  await expect(one.sync()).rejects.toMatchObject({ problem: 'offline' });
+  expect(cloud.names('paper')).toHaveLength(1);
+
+  one.dispatch(documentRemoved('1'));
+  cloud.failAfter(Infinity);
+  await one.sync();
+  expect(cloud.names('paper')).toEqual([]);
+});
+
+test('an upload that no phone listed for a day is removed, but not one that may be under way', async () => {
+  const now = Date.now();
+  const cloud = memoryCloud();
+  const time = jest.spyOn(Date, 'now');
+  for (const [id, hoursAgo] of [['old', 25], ['recent', 23]] as const) {
+    time.mockReturnValue(now - hoursAgo * 3_600_000);
+    cloud.files.set(paperName(id, newUpload(), 'files/x.pdf'), 'half');
+  }
+  time.mockReturnValue(now);
+  await newPhone(cloud).sync();
+  expect(cloud.names('paper').map((name) => name.split('.')[1])).toEqual(['recent']);
+  time.mockRestore();
+});
+
+test('deleting everything everywhere includes uploads that were never listed', async () => {
+  const cloud = memoryCloud();
+  const one = newPhone(cloud);
+  cloud.files.set(paperName('stray', newUpload(), 'files/x.pdf'), 'half');
+  one.dispatch(vaultCleared());
+  one.dispatch(everythingErased({ at: Date.now() + 1, versions: {} }));
+  await one.sync();
+  expect(cloud.names('paper')).toEqual([]);
+});
+
 test('when the copy in the cloud is gone, papers stay and go up again', async () => {
   const cloud = memoryCloud();
   const [one, two] = [newPhone(cloud), newPhone(cloud)];
@@ -493,6 +531,7 @@ test('phones that change, sync and fail at random end up with the same papers', 
     for (const [id, name] of given) {
       if (!deleted.has(id)) expect([seed, id, names.get(id)?.name]).toEqual([seed, id, name]);
     }
+    expect([seed, cloud.names('paper').length]).toEqual([seed, documents.length]);
     for (const { id } of documents) {
       expect([seed, cloud.paperOf(id)]).toEqual([seed, contentOf(id)]);
     }

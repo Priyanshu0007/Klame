@@ -19,7 +19,11 @@ export const recordName = (key: string, { stamp, deleted }: Version, upload?: st
 export const paperName = (id: string, upload: string, file: string) =>
   `paper.${id}.${upload}.${file.split('.').at(-1)}`;
 
-export const newUpload = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+/** Says when it began, as the cloud's list has names only. */
+export const newUpload = () =>
+  `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
+
+export const startOf = (upload: string) => parseInt(upload, 36);
 
 const stampPattern = String.raw`(\d+-\w*)`;
 const recordPatterns = [
@@ -28,6 +32,9 @@ const recordPatterns = [
 ];
 const deletedPattern = new RegExp(String.raw`^((?:folder|document)\.[\w-]+)\.${stampPattern}\.deleted$`);
 const paperPattern = /^paper\.([\w-]+)\.(\w+)\.\w+$/;
+
+/** An upload of a paper that has no record at all. It is on its way, or it was cut off. */
+export type Unlisted = { name: string; key: string; upload: string };
 
 /** What a list of file names says about the cloud, without opening any of them. */
 export function readNames(names: string[]) {
@@ -68,7 +75,10 @@ export function readNames(names: string[]) {
     const others = [...(uploads.get(key)?.values() ?? [])].filter((name) => name !== item.paper);
     item.leftovers.push(...others);
   }
-  return { items };
+  const unlisted: Unlisted[] = [...uploads]
+    .filter(([key]) => !items.has(key))
+    .flatMap(([key, names]) => [...names].map(([upload, name]) => ({ name, key, upload })));
+  return { items, unlisted };
 }
 
 function replaces(item: CloudItem, known: CloudItem) {

@@ -52,7 +52,7 @@ folder.<id>.<version>.deleted              a deletion, so that other phones foll
 document.<id>.<version>.deleted
 ```
 
-A version is the time of the change in milliseconds and four random characters. Every upload has a name of its own, and the record that names it is written only once it is whole. Drive can leave half a file behind under its real name; no record ever points to one (rule 3).
+A version is the time of the change in milliseconds and four random characters. Every upload has a name of its own, and the record that names it is written only once it is whole. Drive can leave half a file behind under its real name; no record ever points to one (rule 3). The upload's name starts with the time it began. A file that no record points to is removed once its paper is deleted, or after a day, because until then another phone may still be sending it.
 
 ## Left to the builder
 

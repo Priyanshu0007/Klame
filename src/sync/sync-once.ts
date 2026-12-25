@@ -3,7 +3,7 @@ import type { VaultDocument } from '@/store/types';
 import type { VaultState } from '@/store/vault-slice';
 
 import type { Incoming } from './merge';
-import { newUpload, paperName, readNames, recordName, type CloudItem } from './names';
+import { newUpload, paperName, readNames, recordName, startOf, type CloudItem } from './names';
 import { readDocument, readFolder, writeRecord, type DocumentRecord } from './records';
 import { allVersions, isNewer, newStamp, timeOf, versionOf, type Version, type Versions } from './versions';
 
@@ -30,8 +30,12 @@ export type Cloud = {
   remove(name: string): Promise<void>;
   /** May leave half a file behind when it fails. */
   upload(name: string, document: Pick<VaultDocument, 'file' | 'mimeType'>): Promise<void>;
-  /** Leaves the whole file on the phone, or nothing. */
-  download(name: string, document: Pick<VaultDocument, 'id' | 'file' | 'size'>): Promise<void>;
+  /** Leaves the whole file on the phone, or nothing when it fails or is stopped. */
+  download(
+    name: string,
+    document: Pick<VaultDocument, 'id' | 'file' | 'size'>,
+    signal?: AbortSignal
+  ): Promise<void>;
 };
 
 export type Phone = {
@@ -43,6 +47,8 @@ export type Phone = {
 
 /** Papers are small, and most of the time goes into waiting for answers. */
 const AT_ONCE = 3;
+/** No upload takes this long. One that is not listed by then was cut off. */
+const UPLOAD_ENDS_WITHIN = 24 * 60 * 60 * 1000;
 
 const isFolder = (key: string) => key.startsWith('folder.');
 const idOf = (key: string) => key.slice(key.indexOf('.') + 1);
@@ -57,7 +63,7 @@ export async function syncOnce(
   onProgress: (done: number, total: number) => void,
   signal?: AbortSignal
 ): Promise<{ failed: number }> {
-  const { items } = readNames(await cloud.list());
+  const { items, unlisted } = readNames(await cloud.list());
   const { vault, versions, erasedAt } = phone.state();
   const known = allVersions(vault, versions);
 
@@ -113,7 +119,8 @@ export async function syncOnce(
     if (!phone.hasPaper(document)) {
       // Not there yet, or lost. A phone that has it will send it.
       if (!paper) throw new SyncError('other');
-      await cloud.download(paper, document);
+      await cloud.download(paper, document, signal);
+      stopIfAsked();
     }
     receive([{ key, stamp, document, page: await phone.firstPage(document) }]);
   });
@@ -132,7 +139,11 @@ export async function syncOnce(
   // Left behind by a sync that stopped between writing something new and removing the old.
   const handled = new Set([...toSend, ...erased].map(([key]) => key));
   const leftovers = [...items].flatMap(([key, item]) => (handled.has(key) ? [] : item.leftovers));
-  await inParallel(leftovers, (name) => cloud.remove(name));
+  const cutOffBefore = Math.max(erasedAt, Date.now() - UPLOAD_ENDS_WITHIN);
+  const cutOff = unlisted
+    .filter(({ key, upload }) => known[key]?.deleted || startOf(upload) <= cutOffBefore)
+    .map(({ name }) => name);
+  await inParallel([...leftovers, ...cutOff], (name) => cloud.remove(name));
   return { failed };
 
   /** What the cloud does not have yet, or has an older version of. */

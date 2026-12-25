@@ -80,18 +80,18 @@ export const cloud: Cloud = {
   },
   upload: (name, { file, mimeType }) =>
     reporting(storage.uploadFile(name, fileUri(file), { mimeType })),
-  async download(name, { id, file, size }) {
+  async download(name, { id, file, size }, signal) {
     const folder = new Directory(syncFolder, id);
     const copy = new File(folder, Paths.basename(file));
     try {
       if (folder.exists) folder.delete();
       folder.create({ intermediates: true });
       await storage.downloadFile(name, copy.uri);
-      if (copy.size !== size) throw new SyncError('other');
+      if (copy.size !== size || signal?.aborted) throw new SyncError('other');
       await copy.move(new File(fileUri(file)), { overwrite: true });
     } catch (error) {
-      const phoneFull =
-        error instanceof CloudStorageError && error.code === CloudStorageErrorCode.WRITE_ERROR;
+      // A write error does not tell: Android also gives one when the connection drops halfway.
+      const phoneFull = Paths.availableDiskSpace < size;
       throw phoneFull ? new SyncError('phoneFull', error) : reported(error);
     } finally {
       if (folder.exists) folder.delete();
