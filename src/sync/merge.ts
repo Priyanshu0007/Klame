@@ -10,6 +10,9 @@ export type Incoming = { key: string; stamp: string } & (
   | { document: DocumentRecord; page: string | null }
 );
 
+/** Older than anything a person did. Not 0, which is for starter folders, as those are never sent. */
+const OLDEST = 1;
+
 /**
  * Takes in what other phones changed. Compares with the vault as it is now, not as it was when the
  * sync began, so a change made here in the meantime is kept.
@@ -53,7 +56,8 @@ export function mergeItems(
     const key = folderKey(folderId);
     const unknown: Folder = { id: folderId, name: 'Papers', color: 'stone', createdAt: addedAt };
     folders.set(folderId, remembered.get(folderId) ?? unknown);
-    merged[key] = { stamp: newStamp(now, merged[key]?.stamp) };
+    // A folder that never arrived here may just not have been read yet. This must not replace it.
+    merged[key] = { stamp: merged[key] ? newStamp(now, merged[key].stamp) : newStamp(OLDEST) };
   }
 
   return {

@@ -15,6 +15,7 @@ import {
   folderRemoved,
   vaultCleared,
   vaultSynced,
+  type VaultState,
 } from '@/store/vault-slice';
 
 import { mergeItems } from './merge';
@@ -37,9 +38,12 @@ function memoryCloud() {
   let working = Infinity;
   let beforeEachStep: (step: string) => void = () => {};
 
+  let isRefused: (step: string) => boolean = () => false;
+
   const step = async (name: string) => {
     await Promise.resolve();
     beforeEachStep(name);
+    if (isRefused(name)) throw new SyncError('other');
     if (working <= 0) throw new SyncError('offline');
     working -= 1;
   };
@@ -86,6 +90,8 @@ function memoryCloud() {
     connect,
     failAfter: (steps: number) => (working = steps),
     before: (callback: (step: string) => void) => (beforeEachStep = callback),
+    /** Lets single requests go wrong while the others work, as a server does on a bad day. */
+    refuse: (which: (step: string) => boolean) => (isRefused = which),
     /** The file that goes with a paper's record, as a new phone would find it. */
     paperOf(id: string) {
       const item = readNames([...files.keys()]).items.get(`document.${id}`);
@@ -382,6 +388,23 @@ test('one paper that cannot be read does not stop the others', async () => {
   expect(two.names()).toEqual(['2']);
 });
 
+test('a folder that could not be read this time keeps its name on every phone', async () => {
+  const cloud = memoryCloud();
+  const [one, two] = [newPhone(cloud), newPhone(cloud)];
+  one.dispatch(folderAdded(folder('trip', { name: 'Trip', createdAt: ++clock })));
+  one.add(paper('1', { folderId: 'trip' }));
+  await one.sync();
+  one.dispatch(folderEdited({ id: 'trip', name: 'Spain', color: 'sky' }));
+  await one.sync();
+
+  cloud.refuse((step) => step.startsWith('read folder.trip'));
+  expect(await two.sync()).toEqual({ failed: 1 });
+  expect(two.names()).toEqual(['1']);
+  cloud.refuse(() => false);
+  for (const phone of [two, one]) expect(await phone.sync()).toEqual({ failed: 0 });
+  for (const phone of [two, one]) expect(phone.folderNames()).toContain('Spain');
+});
+
 test('a sync that is stopped takes in and sends nothing more', async () => {
   const cloud = memoryCloud();
   const [one, two] = [newPhone(cloud), newPhone(cloud)];
@@ -407,15 +430,22 @@ test('progress counts up to the number of things to do', async () => {
   expect(seen).toEqual([[0, 4], [1, 4], [2, 4], [3, 4], [4, 4]]);
 });
 
-test('three phones that change, sync and fail at random end up with the same papers', async () => {
+test('phones that change, sync and fail at random end up with the same papers', async () => {
   for (let seed = 1; seed <= 200; seed += 1) {
     const random = seeded(seed);
     const pick = <T,>(list: T[]): T | undefined => list[Math.floor(random() * list.length)];
     const cloud = memoryCloud();
-    const phones = [newPhone(cloud), newPhone(cloud), newPhone(cloud)];
+    const phones = [newPhone(cloud), newPhone(cloud)];
     let next = 0;
+    /** What each folder and paper was called on the phone that changed it last. */
+    const given = new Map<string, string>();
+    const deleted = new Set<string>();
+    const namesOn = ({ folders, documents }: VaultState) =>
+      new Map([...folders, ...documents].map((item) => [item.id, item]));
 
     for (let turn = 0; turn < 40; turn += 1) {
+      // Someone gets a new phone, which knows none of the folders yet.
+      if (turn % 12 === 11) phones.push(newPhone(cloud));
       const phone = pick(phones)!;
       const { folders, documents } = phone.vault();
       const [target, home] = [pick(documents), pick(folders)];
@@ -432,12 +462,19 @@ test('three phones that change, sync and fail at random end up with the same pap
       } else if (act < 0.65) cloud.files.clear();
       else {
         cloud.failAfter(random() < 0.4 ? Math.floor(random() * 12) : Infinity);
+        const badDay = random() < 0.3;
+        cloud.refuse(() => badDay && random() < 0.3);
         // Two phones at the same time, as happens in one household.
         await Promise.allSettled([phone.sync(), pick(phones.filter((p) => p !== phone))!.sync()]);
+        continue;
       }
+      const [before, after] = [namesOn({ folders, documents }), namesOn(phone.vault())];
+      for (const [id, item] of after) if (item !== before.get(id)) given.set(id, item.name);
+      for (const id of before.keys()) if (!after.has(id)) deleted.add(id);
     }
 
     cloud.failAfter(Infinity);
+    cloud.refuse(() => false);
     for (let round = 0; round < 4; round += 1) for (const phone of phones) await phone.sync();
 
     const [first, ...others] = phones.map((phone) => ({
@@ -451,7 +488,12 @@ test('three phones that change, sync and fail at random end up with the same pap
       expect(documents.filter((d) => !known.has(d.folderId))).toEqual([]);
       expect(documents.filter((d) => phone.files.get(d.file) !== contentOf(d.id))).toEqual([]);
     }
-    for (const { id } of phones[0].vault().documents) {
+    const { folders, documents } = phones[0].vault();
+    const names = namesOn({ folders, documents });
+    for (const [id, name] of given) {
+      if (!deleted.has(id)) expect([seed, id, names.get(id)?.name]).toEqual([seed, id, name]);
+    }
+    for (const { id } of documents) {
       expect([seed, cloud.paperOf(id)]).toEqual([seed, contentOf(id)]);
     }
   }

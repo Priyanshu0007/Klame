@@ -77,10 +77,10 @@ test('a paper brings its folder along when this phone deleted that folder', () =
   expect(merged.versions['folder.car']).toEqual({ stamp: expect.stringMatching(/^100-/) });
 });
 
-test('a paper whose folder nobody knows gets one, so that it can be found', () => {
+test('a paper whose folder is not here yet gets one that gives way to the real one', () => {
   const merged = mergeItems(vault, versions, [incomingDoc('15-a', doc('2', { folderId: 'lost' }))], 100);
   expect(merged.folders[1]).toMatchObject({ id: 'lost', name: 'Papers' });
-  expect(timeOf(merged.versions['folder.lost'].stamp)).toBe(100);
+  expect(timeOf(merged.versions['folder.lost'].stamp)).toBe(1);
 });
 
 test('a deletion of something this phone never had is not kept', () => {
