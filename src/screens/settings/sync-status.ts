@@ -3,13 +3,20 @@ import { countLabel } from '@/utils/format';
 
 type Where = { on: boolean; cloudName: string; isApple: boolean };
 
+type Action = { label: string; does: 'sync' | 'signIn' };
+
+const syncNow: Action = { label: 'Sync now', does: 'sync' };
+const tryAgain: Action = { label: 'Try again', does: 'sync' };
+const signIn: Action = { label: 'Sign in', does: 'signIn' };
+
 /** What the Sync card says, and the one thing to do about it. */
 export function describeSync(
   status: SyncStatus,
   { on, cloudName, isApple }: Where
-): { text: string; action: string | undefined } {
+): { text: string; action: Action | undefined } {
   if (status.kind === 'problem') {
-    const again = status.problem === 'signIn' && !isApple ? 'Sign in' : 'Try again';
+    // On an iPhone, signing in happens in the Settings app.
+    const again = status.problem === 'signIn' && !isApple ? signIn : tryAgain;
     // While it is off, the switch is what tries again.
     return { text: problemText(status.problem, cloudName, isApple), action: on ? again : undefined };
   }
@@ -22,7 +29,7 @@ export function describeSync(
   }
   switch (status.kind) {
     case 'idle':
-      return { text: 'Up to date', action: 'Sync now' };
+      return { text: 'Up to date', action: syncNow };
     case 'syncing':
       return {
         text: status.total > 0 ? `Syncing ${status.done} of ${status.total}` : 'Checking for changes',
@@ -36,7 +43,7 @@ export function describeSync(
     case 'incomplete':
       return {
         text: `${countLabel(status.failed, 'file')} could not be synced yet`,
-        action: 'Try again',
+        action: tryAgain,
       };
   }
 }

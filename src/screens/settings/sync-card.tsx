@@ -25,7 +25,6 @@ export function SyncCard() {
     await turnOnSync();
     setSigningIn(false);
   };
-  const needsSignIn = status.kind === 'problem' && status.problem === 'signIn' && !isApple;
 
   return (
     <Card>
@@ -57,12 +56,12 @@ export function SyncCard() {
         <Pressable
           accessibilityRole="button"
           disabled={signingIn}
-          onPress={() => void (needsSignIn ? signIn() : syncNow())}
+          onPress={() => void (action.does === 'signIn' ? signIn() : syncNow())}
           style={({ pressed }) => [
             styles.action,
             { backgroundColor: colors.ground, opacity: pressed ? 0.7 : 1 },
           ]}>
-          <AppText variant="label">{action}</AppText>
+          <AppText variant="label">{action.label}</AppText>
         </Pressable>
       )}
     </Card>
