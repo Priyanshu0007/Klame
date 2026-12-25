@@ -68,7 +68,6 @@ test('turning it on sends what is on the phone, and says when it is done', async
     expect.stringMatching(/^paper\.1\./),
     expect.objectContaining({ file: 'files/1.pdf' })
   );
-  expect(mockStore.getState().sync.syncedAt).not.toBeNull();
   expect(status()).toEqual({ kind: 'idle' });
 });
 
@@ -139,7 +138,7 @@ test('turning it off stops a sync that is running', async () => {
   jest.mocked(cloud.upload).mockImplementationOnce(async () => turnOffSync());
   await syncNow();
   expect(cloud.upload).toHaveBeenCalledTimes(1);
-  expect(mockStore.getState().sync).toMatchObject({ on: false, syncedAt: null });
+  expect(mockStore.getState().sync).toMatchObject({ on: false, account: null });
   expect(status()).toEqual({ kind: 'idle' });
 });
 

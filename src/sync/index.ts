@@ -129,7 +129,7 @@ async function syncIfOn(signal: AbortSignal) {
       show({ kind: 'incomplete', failed });
       return;
     }
-    store.dispatch(syncFinished({ at: Date.now(), erasedAt }));
+    store.dispatch(syncFinished(erasedAt));
     show({ kind: 'idle' });
   } catch (error) {
     if (!signal.aborted) show({ kind: 'problem', problem: problemOf(error) });

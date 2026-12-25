@@ -76,12 +76,11 @@ function readSync(value: unknown): SyncState {
   if (!isRecord(value) || !isRecord(value.versions)) return noSync;
   const known = Object.values(value.versions).every((v) => isRecord(v) && typeof v.stamp === 'string');
   if (!known) return noSync;
-  const { on, account, versions, erasedAt, syncedAt } = value as Partial<SyncState>;
+  const { on, account, versions, erasedAt } = value as Partial<SyncState>;
   return {
     on: on === true && typeof account === 'string',
     account: typeof account === 'string' ? account : null,
     versions: versions ?? {},
     erasedAt: typeof erasedAt === 'number' ? erasedAt : 0,
-    syncedAt: typeof syncedAt === 'number' ? syncedAt : null,
   };
 }

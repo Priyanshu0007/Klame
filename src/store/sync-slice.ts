@@ -12,7 +12,6 @@ export type SyncState = {
   versions: Versions;
   /** Everything in the cloud from before this time is still to be deleted. 0 when there is nothing to do. */
   erasedAt: number;
-  syncedAt: number | null;
 };
 
 export const noSync: SyncState = {
@@ -20,7 +19,6 @@ export const noSync: SyncState = {
   account: null,
   versions: {},
   erasedAt: 0,
-  syncedAt: null,
 };
 
 const syncSlice = createSlice({
@@ -40,10 +38,9 @@ const syncSlice = createSlice({
       state.erasedAt = payload.at;
       Object.assign(state.versions, payload.versions);
     },
-    /** `erasedAt` as it was when this sync began: what was erased since then is not done yet. */
-    syncFinished(state, { payload }: PayloadAction<{ at: number; erasedAt: number }>) {
-      state.syncedAt = payload.at;
-      if (state.erasedAt === payload.erasedAt) state.erasedAt = 0;
+    /** With `erasedAt` as it was when this sync began: what was erased since then is not done yet. */
+    syncFinished(state, { payload }: PayloadAction<number>) {
+      if (state.erasedAt === payload) state.erasedAt = 0;
     },
     syncForgotten: () => noSync,
   },

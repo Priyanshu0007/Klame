@@ -26,7 +26,6 @@ test('sync goes on after the app starts again', () => {
     account: 'me@example.com',
     versions: { 'document.1': { stamp: '5-ab', deleted: true as const } },
     erasedAt: 4,
-    syncedAt: 6,
   };
   saveState(storage, { ...stateWith([folder('a')], []), sync });
   expect(loadState(storage, true).sync).toEqual(sync);
@@ -38,7 +37,7 @@ test.each([[undefined], [null], ['on'], [{ on: true, versions: { 'document.1': 5
     const vault = { folders: [folder('a')], documents: [doc('1')] };
     const loaded = loadState(memoryStorage({ 'vault:v1': JSON.stringify({ vault, sync }) }), true);
     expect(loaded.vault).toEqual(vault);
-    expect(loaded.sync).toEqual({ on: false, account: null, versions: {}, erasedAt: 0, syncedAt: null });
+    expect(loaded.sync).toEqual({ on: false, account: null, versions: {}, erasedAt: 0 });
   }
 );
 
