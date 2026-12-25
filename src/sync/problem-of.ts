@@ -10,6 +10,7 @@ const problems = new Map<unknown, SyncProblem>([
   ['ERR_ACCESS_TOKEN_MISSING', 'signIn'],
   // From the cloud-access module.
   ['ERR_OFFLINE', 'offline'],
+  ['ERR_NOT_SET_UP', 'notSetUp'],
 ]);
 
 export function problemOf(error: unknown): SyncProblem {

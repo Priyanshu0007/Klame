@@ -55,6 +55,8 @@ function problemText(problem: SyncProblem, cloudName: string, isApple: boolean) 
         : 'Google wants you to sign in again';
     case 'accountChanged':
       return 'Sync is off, because this phone now uses another iCloud account.';
+    case 'notSetUp':
+      return `Klame is not set up for ${cloudName} yet`;
     case 'other':
       return `${cloudName} did not work this time`;
   }

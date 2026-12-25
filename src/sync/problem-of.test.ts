@@ -7,6 +7,7 @@ test.each([
   ['ERR_QUOTA_EXCEEDED', 'cloudFull'],
   ['ERR_AUTHENTICATION_FAILED', 'signIn'],
   ['ERR_ACCESS_TOKEN_MISSING', 'signIn'],
+  ['ERR_NOT_SET_UP', 'notSetUp'],
   ['ERR_READ_ERROR', 'other'],
   ['constructor', 'other'],
 ])('%s means %s', (code, problem) => {

@@ -1,6 +1,14 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-export type SyncProblem = 'offline' | 'cloudFull' | 'phoneFull' | 'signIn' | 'accountChanged' | 'other';
+export type SyncProblem =
+  | 'offline'
+  | 'cloudFull'
+  | 'phoneFull'
+  | 'signIn'
+  | 'accountChanged'
+  /** The developer has not told Google about this app. The README says how. */
+  | 'notSetUp'
+  | 'other';
 
 export type SyncStatus =
   | { kind: 'idle' }

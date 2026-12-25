@@ -35,7 +35,11 @@ async function emailOf(token: string) {
       throw new SyncError('offline', error);
     }
   );
-  if (!response.ok) throw new SyncError('other', await response.text());
+  if (!response.ok) {
+    const reason = await response.text();
+    // The Drive API is not turned on in the Google Cloud console.
+    throw new SyncError(reason.includes('accessNotConfigured') ? 'notSetUp' : 'other', reason);
+  }
   const { user } = (await response.json()) as { user: { emailAddress: string } };
   return user.emailAddress;
 }

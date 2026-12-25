@@ -16,6 +16,7 @@ test.each<[SyncStatus, string, string | undefined]>([
     'Google Drive is full. Make some room there first.',
     'Try again',
   ],
+  [{ kind: 'problem', problem: 'notSetUp' }, 'Klame is not set up for Google Drive yet', 'Try again'],
   [{ kind: 'problem', problem: 'signIn' }, 'Google wants you to sign in again', 'Sign in'],
 ])('%j', (status, text, action) => {
   expect(describeSync(status, on)).toEqual({ text, action });
