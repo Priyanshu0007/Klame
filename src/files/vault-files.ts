@@ -20,6 +20,8 @@ const vaultFile = (path: string) => new File(Paths.document, path);
 
 export const fileUri = (path: string) => vaultFile(path).uri;
 export const fileExists = (path: string) => vaultFile(path).exists;
+/** Whether the whole file is there, not just some of it. */
+export const hasFile = (path: string, size: number) => vaultFile(path).exists && vaultFile(path).size === size;
 
 export const importDeps: ImportDeps = {
   createId: () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
@@ -86,9 +88,12 @@ export function clearScans() {
   });
 }
 
-/** Removes copies made for picking, previews and sharing. */
+/** Where papers from the cloud wait until they are whole. */
+export const syncFolder = new Directory(Paths.cache, 'sync');
+
+/** Removes copies made for picking, previews, sharing and syncing. */
 export function clearTemporaryCopies() {
-  ['previews', 'share', 'DocumentPicker'].forEach(clearCache);
+  ['previews', 'share', 'sync', 'DocumentPicker'].forEach(clearCache);
   if (Platform.OS !== 'ios') return;
   // iOS keeps its own copy of every picked file in `tmp/<app id>-Inbox`.
   attempt(() => {

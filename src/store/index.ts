@@ -11,9 +11,12 @@ import {
   removeDocumentFiles,
   sweepOrphans,
 } from '@/files/vault-files';
+import { folderKey, newStamp } from '@/sync/versions';
 
+import { noteChanges } from './note-changes';
 import { loadState, recordsWereLost, saveState } from './persistence';
 import { rootReducer, type RootState } from './root';
+import { everythingErased, itemsChanged, syncForgotten } from './sync-slice';
 import { vaultCleared } from './vault-slice';
 
 const SAVE_DELAY = 250;
@@ -24,7 +27,7 @@ const persistence = createListenerMiddleware<RootState>();
 export const store = configureStore({
   reducer: rootReducer,
   preloadedState: loadState(storage, hasStoredFiles()),
-  middleware: (defaults) => defaults().prepend(persistence.middleware),
+  middleware: (defaults) => defaults().prepend(persistence.middleware).concat(noteChanges()),
 });
 
 let saved = store.getState();
@@ -34,8 +37,9 @@ clearTemporaryCopies();
 clearScans();
 if (!recordsWereLost(storage)) sweepOrphans(saved.vault.documents);
 
-/** Scanned pages change often and are never written, so they alone are no reason to write. */
-const recordsChanged = (a: RootState, b: RootState) => a.vault !== b.vault || a.settings !== b.settings;
+/** Scanned pages and the progress of sync change often and are never written. */
+const recordsChanged = (a: RootState, b: RootState) =>
+  a.vault !== b.vault || a.settings !== b.settings || a.sync !== b.sync;
 
 function save() {
   const state = store.getState();
@@ -48,15 +52,41 @@ function save() {
   saved = state;
 }
 
-/** Leaves no record, file or copy behind, including any set aside as unreadable. */
-export function deleteEverything() {
+/**
+ * Leaves no record, file or copy behind on this phone, including any set aside as unreadable.
+ * With `everywhere`, it stays noted what the next sync has to delete in the cloud.
+ */
+export function deleteVault(everywhere: boolean) {
   store.dispatch(vaultCleared());
+  if (everywhere) {
+    const at = Date.now();
+    const { vault, sync } = store.getState();
+    // The starter folders are new again, whatever other phones made of them.
+    const versions = vault.folders.map(({ id }) => {
+      const key = folderKey(id);
+      return [key, { stamp: newStamp(at, sync.versions[key]?.stamp) }];
+    });
+    store.dispatch(everythingErased({ at, versions: Object.fromEntries(versions) }));
+  } else {
+    store.dispatch(syncForgotten());
+  }
   storage.clearAll();
   saved = store.getState();
   saveState(storage, saved);
   sweepOrphans([]);
   clearCopies();
 }
+
+/** Calls back once things have been quiet for `quiet` milliseconds. Returns a way to stop. */
+export const onItemsChanged = (quiet: number, callback: () => void) =>
+  persistence.startListening({
+    actionCreator: itemsChanged,
+    effect: async (_, { cancelActiveListeners, delay }) => {
+      cancelActiveListeners();
+      await delay(quiet);
+      callback();
+    },
+  });
 
 persistence.startListening({
   predicate: (_, current, previous) => recordsChanged(current, previous),

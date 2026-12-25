@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -7,12 +7,17 @@ import { FolderMark } from '@/components/folder-mark';
 import { SegmentedControl } from '@/components/segmented-control';
 import { sortLabels, SortSheet } from '@/components/sheets/sort-sheet';
 import { useTabBar } from '@/hooks/use-tab-bar';
-import { deleteEverything, useAppDispatch, useAppSelector } from '@/store';
-import { selectDocuments, selectStorageUsed } from '@/store/selectors';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { selectStorageUsed } from '@/store/selectors';
 import { defaultSortSet, themeSet } from '@/store/settings-slice';
 import type { ThemeChoice } from '@/store/types';
+import { cloudName } from '@/sync/cloud';
 import { folderColors, space, useColors } from '@/theme';
-import { countLabel, formatSize } from '@/utils/format';
+import { formatSize } from '@/utils/format';
+
+import { Card } from './card';
+import { ClearCard } from './clear-card';
+import { SyncCard } from './sync-card';
 
 const themes: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'System' },
@@ -44,6 +49,7 @@ export function Settings() {
           Settings
         </AppText>
         <StorageCard />
+        <SyncCard />
         <Card>
           <AppText variant="rowName">Appearance</AppText>
           <SegmentedControl
@@ -73,20 +79,16 @@ export function Settings() {
   );
 }
 
-function Card({ children }: { children: ReactNode }) {
-  const colors = useColors();
-  return <View style={[styles.card, { backgroundColor: colors.panel }]}>{children}</View>;
-}
-
 function StorageCard() {
   const colors = useColors();
   const { total, folders } = useAppSelector(selectStorageUsed);
+  const syncing = useAppSelector((state) => state.sync.on);
   return (
     <Card>
       <View>
         <AppText variant="folderName">{formatSize(total)}</AppText>
         <AppText variant="meta" tone="inkSecondary">
-          Stored only on this phone
+          {syncing ? `On this phone and in ${cloudName}` : 'Stored only on this phone'}
         </AppText>
       </View>
       <View
@@ -120,39 +122,10 @@ function StorageCard() {
   );
 }
 
-function ClearCard() {
-  const count = useAppSelector((state) => selectDocuments(state).length);
-
-  const confirm = () =>
-    Alert.alert(
-      'Delete everything?',
-      `${count === 0 ? 'Your folders' : `${countLabel(count, 'file')} and your folders`} will be deleted from this phone. This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete everything',
-          style: 'destructive',
-          onPress: deleteEverything,
-        },
-      ]
-    );
-
-  return (
-    <Pressable accessibilityRole="button" onPress={confirm}>
-      <Card>
-        <AppText variant="rowName" tone="danger">
-          Delete everything
-        </AppText>
-      </Card>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: space.md, gap: space.md },
   title: { paddingHorizontal: space.sm, paddingBottom: space.sm },
-  card: { borderRadius: 26, borderCurve: 'continuous', padding: space.xl, gap: space.md },
   line: {
     flexDirection: 'row',
     flexWrap: 'wrap',

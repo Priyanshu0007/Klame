@@ -26,6 +26,7 @@ import { NameSheet } from '@/components/sheets/name-sheet';
 import { shareDocument } from '@/files/share-document';
 import { fileExists } from '@/files/vault-files';
 import { useDocumentLook } from '@/hooks/use-document-look';
+import { useLeaveWhenGone } from '@/hooks/use-leave-when-gone';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { selectDocument } from '@/store/selectors';
 import type { VaultDocument } from '@/store/types';
@@ -43,6 +44,7 @@ const DETAILS_GROWTH = 1.4;
 
 export function DocumentScreen({ id }: { id: string }) {
   const document = useAppSelector((state) => selectDocument(state, id));
+  useLeaveWhenGone(!document);
   return document ? <DocumentContents document={document} /> : null;
 }
 

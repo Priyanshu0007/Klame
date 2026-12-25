@@ -11,6 +11,7 @@ import { EdgeSwipe } from '@/components/edge-swipe';
 import { clampOffset, fitToWidth, samePlace, type Placement } from '@/components/page/zoom';
 import { ZoomablePage, type PageHandle } from '@/components/page/zoomable-page';
 import { useDocumentLook } from '@/hooks/use-document-look';
+import { useLeaveWhenGone } from '@/hooks/use-leave-when-gone';
 import { useAppSelector } from '@/store';
 import { selectDocument } from '@/store/selectors';
 import type { VaultDocument } from '@/store/types';
@@ -32,6 +33,7 @@ type Props = {
 
 export function Reader({ id, ...props }: Props) {
   const document = useAppSelector((state) => selectDocument(state, id));
+  useLeaveWhenGone(!document);
   return document ? <ReaderContents document={document} {...props} /> : null;
 }
 

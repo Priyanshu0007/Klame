@@ -1,5 +1,6 @@
 import type { RootState } from './root';
 import { defaultSettings, type SettingsState } from './settings-slice';
+import { noSync, type SyncState } from './sync-slice';
 import type { VaultState } from './vault-slice';
 
 export type KeyValueStorage = {
@@ -11,8 +12,8 @@ const STATE_KEY = 'vault:v1';
 const UNREADABLE_KEY = 'vault:unreadable';
 
 /** Leaves out scanned pages that are not saved yet, because their pictures do not outlive the app. */
-export function saveState(storage: KeyValueStorage, { vault, settings }: RootState) {
-  storage.set(STATE_KEY, JSON.stringify({ vault, settings }));
+export function saveState(storage: KeyValueStorage, { vault, settings, sync }: RootState) {
+  storage.set(STATE_KEY, JSON.stringify({ vault, settings, sync }));
 }
 
 /**
@@ -28,7 +29,11 @@ export function loadState(storage: KeyValueStorage, hasFiles: boolean): Partial<
   try {
     const saved: unknown = JSON.parse(raw);
     if (isRecord(saved) && isVault(saved.vault)) {
-      return { vault: saved.vault, settings: readSettings(saved.settings) };
+      return {
+        vault: saved.vault,
+        settings: readSettings(saved.settings),
+        sync: readSync(saved.sync),
+      };
     }
   } catch {
     // Falls through to the same handling as valid JSON of the wrong shape.
@@ -63,5 +68,19 @@ function readSettings(value: unknown): SettingsState {
         ? defaultSort
         : defaultSettings.defaultSort,
     autoCapture: typeof autoCapture === 'boolean' ? autoCapture : defaultSettings.autoCapture,
+  };
+}
+
+/** Anything odd turns sync off and forgets the versions. The papers themselves are not touched. */
+function readSync(value: unknown): SyncState {
+  if (!isRecord(value) || !isRecord(value.versions)) return noSync;
+  const known = Object.values(value.versions).every((v) => isRecord(v) && typeof v.stamp === 'string');
+  if (!known) return noSync;
+  const { on, account, versions, erasedAt } = value as Partial<SyncState>;
+  return {
+    on: on === true && typeof account === 'string',
+    account: typeof account === 'string' ? account : null,
+    versions: versions ?? {},
+    erasedAt: typeof erasedAt === 'number' ? erasedAt : 0,
   };
 }
