@@ -12,6 +12,7 @@ import {
   sweepOrphans,
 } from '@/files/vault-files';
 
+import { noteChanges } from './note-changes';
 import { loadState, recordsWereLost, saveState } from './persistence';
 import { rootReducer, type RootState } from './root';
 import { vaultCleared } from './vault-slice';
@@ -24,7 +25,7 @@ const persistence = createListenerMiddleware<RootState>();
 export const store = configureStore({
   reducer: rootReducer,
   preloadedState: loadState(storage, hasStoredFiles()),
-  middleware: (defaults) => defaults().prepend(persistence.middleware),
+  middleware: (defaults) => defaults().prepend(persistence.middleware).concat(noteChanges()),
 });
 
 let saved = store.getState();
@@ -34,8 +35,9 @@ clearTemporaryCopies();
 clearScans();
 if (!recordsWereLost(storage)) sweepOrphans(saved.vault.documents);
 
-/** Scanned pages change often and are never written, so they alone are no reason to write. */
-const recordsChanged = (a: RootState, b: RootState) => a.vault !== b.vault || a.settings !== b.settings;
+/** Scanned pages and the progress of sync change often and are never written. */
+const recordsChanged = (a: RootState, b: RootState) =>
+  a.vault !== b.vault || a.settings !== b.settings || a.sync !== b.sync;
 
 function save() {
   const state = store.getState();

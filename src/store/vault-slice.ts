@@ -1,5 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import type { Versions } from '@/sync/versions';
+
 import type { Folder, FolderColor, SortKey, VaultDocument } from './types';
 
 export type VaultState = { folders: Folder[]; documents: VaultDocument[] };
@@ -59,6 +61,11 @@ const vaultSlice = createSlice({
       state.documents = state.documents.filter((d) => d.id !== payload);
     },
     vaultCleared: () => initialState,
+    /** The vault after taking in what other phones changed. Its versions are kept with the rest of sync. */
+    vaultSynced: (_, { payload }: PayloadAction<VaultState & { versions: Versions }>) => ({
+      folders: payload.folders,
+      documents: payload.documents,
+    }),
   },
 });
 
@@ -73,5 +80,6 @@ export const {
   documentOpened,
   documentRemoved,
   vaultCleared,
+  vaultSynced,
 } = vaultSlice.actions;
 export const vaultReducer = vaultSlice.reducer;

@@ -15,9 +15,32 @@ test('saving then loading returns the same state', () => {
   const storage = memoryStorage();
   const state = stateWith([folder('a', { sort: 'name' })], [doc('1')], { theme: 'dark' });
   saveState(storage, state);
-  const { vault, settings } = state;
-  expect(loadState(storage, true)).toEqual({ vault, settings });
+  const { vault, settings, sync } = state;
+  expect(loadState(storage, true)).toEqual({ vault, settings, sync });
 });
+
+test('sync goes on after the app starts again', () => {
+  const storage = memoryStorage();
+  const sync = {
+    on: true,
+    account: 'me@example.com',
+    versions: { 'document.1': { stamp: '5-ab', deleted: true as const } },
+    erasedAt: 4,
+    syncedAt: 6,
+  };
+  saveState(storage, { ...stateWith([folder('a')], []), sync });
+  expect(loadState(storage, true).sync).toEqual(sync);
+});
+
+test.each([[undefined], [null], ['on'], [{ on: true, versions: { 'document.1': 5 } }], [{ on: true, versions: null }]])(
+  'records saved with %j for sync still load, with sync off',
+  (sync) => {
+    const vault = { folders: [folder('a')], documents: [doc('1')] };
+    const loaded = loadState(memoryStorage({ 'vault:v1': JSON.stringify({ vault, sync }) }), true);
+    expect(loaded.vault).toEqual(vault);
+    expect(loaded.sync).toEqual({ on: false, account: null, versions: {}, erasedAt: 0, syncedAt: null });
+  }
+);
 
 test('nothing saved loads as empty', () => {
   expect(loadState(memoryStorage(), false)).toEqual({});
@@ -60,12 +83,12 @@ test.each([['{broken'], ['null'], ['{"vault":{"folders":"x"}}'], ['{"vault":{"fo
 );
 
 test('missing or unknown settings fall back to defaults', () => {
-  const defaults = rootReducer(undefined, { type: 'init' }).settings;
+  const { settings: defaults, sync } = rootReducer(undefined, { type: 'init' });
   const vault = { folders: [folder('a')], documents: [] };
   const storage = memoryStorage({
     'vault:v1': JSON.stringify({ vault, settings: { theme: 'neon' } }),
   });
-  expect(loadState(storage, true)).toEqual({ vault, settings: defaults });
+  expect(loadState(storage, true)).toEqual({ vault, settings: defaults, sync });
 });
 
 test('settings saved before there was a camera take pages by themselves', () => {
