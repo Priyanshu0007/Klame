@@ -1,54 +1,273 @@
-# Klame
+# ✦ Klame — Document Vault for iPhone and Android
 
-A place on your phone for invoices, insurance papers, receipts and warranties. Folders are your categories. Files are PDFs or photos that you scan with the camera or add from the system file picker.
+**Keep invoices, insurance papers, receipts and warranties in coloured folders on your phone. Scan them with the camera or add PDFs and photos, find any of them in seconds, and sync through your own iCloud or Google Drive. There is no account to make and no Klame server.**
 
-- **Home**: your folders, stacked like a filing drawer. Touch and hold one to rename, recolour or delete it.
-- **Recent**: what you opened or added last, by day.
-- **Search**: finds files by their name or their folder's name.
-- **Settings**: space used, sync, light or dark, the default sort, and "Delete everything".
+[![Expo](https://img.shields.io/badge/Expo-SDK_58-black?style=for-the-badge&logo=expo)](https://expo.dev)
+[![React Native](https://img.shields.io/badge/React_Native-0.88-blue?style=for-the-badge&logo=react)](https://reactnative.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Reanimated](https://img.shields.io/badge/Reanimated-4.8-7c3aed?style=for-the-badge)](https://docs.swmansion.com/react-native-reanimated/)
+[![Nitro Modules](https://img.shields.io/badge/Native-Nitro_Modules-F7BF4D?style=for-the-badge)](https://nitro.margelo.com)
+[![MMKV](https://img.shields.io/badge/Storage-MMKV_v4-78C998?style=for-the-badge)](https://github.com/mrousavy/react-native-mmkv)
 
-Inside a folder you can sort by date, name or size, and swipe a row to move or delete a file. On a page you can pinch or double tap to zoom, swipe between pages, and pull down to close.
+---
 
-## Scanning
+![Klame's screens standing in a folder](https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@c72a43fc8a6e91c71a9e327c62b5b11460b30285/klame/klame-cover.png)
 
-Press + and choose "Scan with camera". The app finds the page, takes its picture once you hold still, and straightens it. All pages become one PDF. The Photo mode keeps a picture as it is, and each photo becomes its own JPEG.
+*Every paper in its folder. The papers in these screenshots are made up.*
+
+---
+
+## 📋 Table of Contents
+
+- [Screenshots](#-screenshots)
+- [Key Features](#-key-features)
+- [Scanning](#-scanning)
+- [Sync](#-sync)
+- [Tech Stack](#️-tech-stack)
+- [Architecture Overview](#️-architecture-overview)
+- [Project Structure](#-project-structure)
+- [Screens](#-screens)
+- [Getting Started](#-getting-started)
+- [Set Up Sync](#-set-up-sync)
+- [Design System](#-design-system)
+- [Data and Privacy](#-data-and-privacy)
+
+---
+
+## 📸 Screenshots
+
+### 🗂️ Folders and papers
+
+| Home | A folder | A paper |
+| :---: | :---: | :---: |
+| <img src="https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@c72a43fc8a6e91c71a9e327c62b5b11460b30285/klame/klame-home.png" alt="Folders stacked like a filing drawer" width="260"> | <img src="https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@c72a43fc8a6e91c71a9e327c62b5b11460b30285/klame/klame-folder.png" alt="Invoices grouped by month" width="260"> | <img src="https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@c72a43fc8a6e91c71a9e327c62b5b11460b30285/klame/klame-document.png" alt="A three-page policy on its folder's colour" width="260"> |
+| *Folders stack like a filing drawer, with the newest papers peeking out.* | *Papers by month. Swipe a row to move or delete it.* | *A paper lies on its folder's colour, with its other pages behind it.* |
+
+### 📄 Scanning a paper
+
+| Fix the edges | Review before saving |
+| :---: | :---: |
+| <img src="https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@c72a43fc8a6e91c71a9e327c62b5b11460b30285/klame/klame-scan-edges.png" alt="The found page outlined on the photo" width="260"> | <img src="https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@c72a43fc8a6e91c71a9e327c62b5b11460b30285/klame/klame-scan-review.png" alt="The straightened page with its tools" width="260"> |
+| *The page is found on the phone. Drag a corner or a side to correct it.* | *The same photo, straightened and cleaned. Reorder, rotate or retake pages, then save them as one PDF.* |
+
+### 🔎 Finding things again
+
+| Recent | Search | Settings |
+| :---: | :---: | :---: |
+| <img src="https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@c72a43fc8a6e91c71a9e327c62b5b11460b30285/klame/klame-recent.png" alt="Recently opened papers by day" width="260"> | <img src="https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@c72a43fc8a6e91c71a9e327c62b5b11460b30285/klame/klame-search.png" alt="Search results for warranties" width="260"> | <img src="https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@c72a43fc8a6e91c71a9e327c62b5b11460b30285/klame/klame-settings.png" alt="Space used by each folder, sync and appearance" width="260"> |
+| *What you opened or added last, by day.* | *By a paper's name or its folder's.* | *Space used by folder, sync, and light or dark.* |
+
+### 🌙 Dark mode
+
+<img src="https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@c72a43fc8a6e91c71a9e327c62b5b11460b30285/klame/klame-dark.png" alt="The home screen in dark mode" width="260">
+
+*The folders keep their colours at night.*
+
+---
+
+## 🚀 Key Features
+
+- **A drawer, not a file list**: folders are your categories. Touch and hold one to rename, recolour or delete it.
+- **Scan or add**: use the camera, or pick PDFs and photos from the system file picker.
+- **One movement**: a folder opens into its list, and a paper opens out of its row, with shared element transitions.
+- **A real reader**: pinch or double tap to zoom, swipe between pages, pull down to close.
+- **Search**: finds papers by their name or their folder's name, and ignores accents.
+- **Your own cloud**: optional sync through iCloud on iPhone and Google Drive on Android.
+- **Works offline**: every paper stays on the phone, with or without sync.
+- **Light and dark**: follows the phone, or your choice in Settings.
+
+---
+
+## 📷 Scanning
+
+Press **+** and choose "Scan with camera". The app finds the page, takes its picture once you hold still, and straightens it. All pages become one PDF. The Photo mode keeps a picture as it is, and each photo becomes its own JPEG.
 
 Before saving you can move the corners and sides of a page, reorder, rotate, retake or delete pages, and choose Original, Clean, or Black and white. Pages that are not saved are gone once you leave the camera or close the app, so leaving asks first. The app asks for the camera only when you choose to scan.
 
 Pages are found by Vision on iOS and OpenCV on Android, on the phone itself. On Android, a page with a dark band across its full width can lose that band: move the corners to get it back.
 
-The iOS simulator has no camera. The Android emulator has one: set the back camera to VirtualScene.
+---
 
-## Sync
+## 🔄 Sync
 
-Settings has a switch that keeps your papers in your own cloud storage too: iCloud on iPhone, Google Drive on Android. It is off until you turn it on. Klame has no server of its own, and the two do not see each other: papers do not follow you from an Android phone to an iPhone.
+Settings has a switch that keeps your papers in your own cloud storage too: iCloud on iPhone, Google Drive on Android. It is off until you turn it on. The two do not see each other, so papers do not follow you from an Android phone to an iPhone.
 
 - It syncs when you open the app or come back to it, and a moment after you change something. It does not run while the app is closed.
-- Everything stays on the phone, so the app works without a connection.
 - If two phones change the same paper or folder, the change made last wins.
 - Turning sync off keeps the papers on the phone and the copy in the cloud.
 - "Delete everything" asks whether to delete them only here, or also from the cloud and your other phones.
 
 The copy is in a space that only Klame can open. You will not find it among your files in Drive or in the Files app. **On Android, disconnecting Klame from your Google account deletes that copy.**
 
-## Run it
+---
+
+## 🛠️ Tech Stack
+
+### Core Framework
+
+| Technology | Version | Role |
+|------------|---------|------|
+| [Expo](https://expo.dev) | `SDK 58` | Development builds, native modules, config plugins |
+| [React Native](https://reactnative.dev) | `0.88` | Mobile UI library |
+| [React](https://react.dev) | `19.3` | UI library, with the React Compiler on |
+| TypeScript | `6.x` | Strict typing |
+| [Expo Router](https://docs.expo.dev/router/introduction/) | `58` | File-based routes, native tabs |
+
+### Interface & Motion
+
+| Technology | Version | Role |
+|------------|---------|------|
+| [Reanimated](https://docs.swmansion.com/react-native-reanimated/) | `4.8` | Shared element transitions and CSS transitions |
+| [Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/) | `3.3` | Zooming, paging and pulling pages |
+| [React Native Bottom Sheet](https://github.com/software-mansion/react-native-bottom-sheet) | `1.1` | Sheets |
+| [FlashList](https://shopify.github.io/flash-list/) | `2.3` | Long lists |
+| [Sortables](https://github.com/MatiPl01/react-native-sortables) | `1.11` | Dragging scanned pages into order |
+
+### Camera, Files & State
+
+| Technology | Version | Role |
+|------------|---------|------|
+| [VisionCamera](https://visioncamera.margelo.com) | `5.2` | Camera preview and frames |
+| [Nitro Modules](https://nitro.margelo.com) | `0.37` | The page scanner's link between Swift, Kotlin and TypeScript |
+| Vision · [OpenCV](https://opencv.org) | iOS · `4.14` | Finding pages, on iOS and Android |
+| PDFKit · PdfRenderer | — | Drawing PDF pages, on iOS and Android |
+| [Redux Toolkit](https://redux-toolkit.js.org) | `2.16` | Folders, papers, settings and sync state |
+| [MMKV](https://github.com/mrousavy/react-native-mmkv) | `4.3` | Saving that state |
+| [Cloud Storage](https://github.com/kuatsu/react-native-cloud-storage) | `3.3` | iCloud and Google Drive |
+
+---
+
+## 🏗️ Architecture Overview
+
+```
+     ┌───────────────────┐        ┌───────────────────┐
+     │      Camera       │        │    File picker    │
+     │  (VisionCamera)   │        │   PDFs · photos   │
+     └─────────┬─────────┘        └─────────┬─────────┘
+               ▼                            │
+     ┌───────────────────┐                  │
+     │   page-scanner    │                  │
+     │  Vision · OpenCV  │                  │
+     └─────────┬─────────┘                  │
+               │ one PDF                    │
+               ▼                            ▼
+     ┌────────────────────────────────────────────────┐
+     │                    The phone                   │
+     │                                                │
+     │   Redux Toolkit ──► MMKV      Document folder  │
+     │   names, folders, dates       the files        │
+     └───────────────────────┬────────────────────────┘
+                             │ only when sync is on
+                             ▼
+     ┌────────────────────────────────────────────────┐
+     │              Your own cloud storage            │
+     │      iCloud (iPhone) · Google Drive (Android)  │
+     └────────────────────────────────────────────────┘
+```
+
+### Key Architectural Decisions
+
+- **Files stay out of MMKV**: it holds everything it stores in memory, so papers are copied into the app's document folder and only their records are saved there.
+- **A record needs its file**: a paper is listed only once its file is stored, and files are deleted only after their records.
+- **Nothing is overwritten when data is unreadable**: records that cannot be read are set aside, and files without a record are kept until you delete everything.
+- **The cloud copy is only added to and removed from**: files there are never changed, so a sync that is cut off does no harm.
+- **Every change has a version**: a small Redux middleware stamps each folder and paper that changes, whichever action changed it, and merging compares the stamps.
+- **The scanner is a Nitro module**: the camera hands its frames to one directly.
+
+---
+
+## 📁 Project Structure
+
+```
+Klame/
+├── modules/
+│   ├── page-scanner/     # Finds and straightens pages (Vision, OpenCV), with Nitro
+│   ├── pdf-pages/        # Draws PDF pages (PDFKit, PdfRenderer)
+│   └── cloud-access/     # Asks for access to Drive and looks at iCloud
+├── src/
+│   ├── app/              # Routes only
+│   ├── screens/          # One folder per screen, with the parts only it uses
+│   ├── components/       # Shared parts, including the bottom sheets
+│   ├── store/            # Redux slices, selectors and saving
+│   ├── files/            # Importing, sharing and deleting files
+│   ├── scan/             # Corners, holding still, writing PDFs and saving a scan
+│   ├── sync/             # Keeping the phone and the cloud the same
+│   ├── theme/            # Colours, type, spacing and motion
+│   ├── hooks/
+│   └── utils/
+├── assets/               # Icons and the Archivo typeface
+└── docs/superpowers/     # The design of each part, and the reasons behind it
+```
+
+Tests sit next to the code they cover.
+
+---
+
+## 📱 Screens
+
+| Screen | What it does |
+|--------|--------------|
+| Home | Your folders, stacked like a filing drawer |
+| Folder | Its papers by date, name or size |
+| Document | One paper on its folder's colour: share, move, rename or delete |
+| Reader | The page on the whole screen, with zoom |
+| Scan | The camera, with automatic capture |
+| Edges · Review | Correct, order and name pages before saving |
+| Recent | What you opened or added last, by day |
+| Search | Papers by their name or their folder's |
+| Settings | Space used, sync, appearance, default sort, "Delete everything" |
+
+---
+
+## 💻 Getting Started
+
+### Prerequisites
+
+- Node.js `22.13+` or `24.3+`
+- Xcode for iOS, or Android Studio for Android
 
 The app has its own native code, so it needs a development build. Expo Go will not open it.
 
+### Installation
+
 ```bash
+# Clone the repository
+git clone https://github.com/Priyanshu0007/Klame.git
+cd Klame
+
+# Install dependencies
 npm install
+
+# Build and open the app
 npm run ios      # or: npm run android
 ```
 
 After the first build, `npm start` is enough unless native packages change.
 
-```bash
-npm test
-npm run typecheck
-npx expo-doctor
-```
+The iOS simulator has no camera. The Android emulator has one: set the back camera to VirtualScene.
 
-### Setting up Google Drive
+### Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm start` | Start the development server |
+| `npm run ios` | Build and run on iOS |
+| `npm run android` | Build and run on Android |
+| `npm test` | Run the tests |
+| `npm run typecheck` | Run the TypeScript compiler |
+| `npx expo-doctor` | Check the project's packages and config |
+
+After changing the `*.nitro.ts` file in `modules/page-scanner`, run `npm run specs` in that folder and commit what it generates.
+
+`react-native-reanimated` and `react-native-worklets` are pinned to newer releases than Expo suggests, because the shared element transitions were built and tested on those. That is why they are listed under `expo.install.exclude` in `package.json`.
+
+---
+
+## 🔑 Set Up Sync
+
+Choose the real app identifiers before anyone uses sync. Both clouds tie the papers to them, so papers saved under one identifier cannot be seen under another.
+
+### Google Drive
 
 Google only answers apps it knows, so sync on Android does not work until you have done this once, in the [Google Cloud console](https://console.cloud.google.com):
 
@@ -65,40 +284,33 @@ keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -st
 
 A release build is signed with another key, and Google Play signs with one of its own. Each needs its own Android client. While the project's status is "Testing", only test users can sign in, and they have to do so again every seven days.
 
-### Setting up iCloud
+### iCloud
 
 The simulator needs nothing except being signed in to iCloud. A real iPhone needs the paid Apple Developer Program, because a free account cannot sign an app that uses iCloud. The space is called `iCloud.` followed by the bundle identifier in `app.json`.
 
-Choose the real app identifiers before anyone uses sync. Both clouds tie the papers to them, so papers saved under one identifier cannot be seen under another.
+---
 
-## Where your data lives
+## 🎨 Design System
 
-- Folder and file records are kept in Redux Toolkit and saved with MMKV.
-- The files themselves are copied into the app's own document folder. They are not in MMKV, because MMKV holds everything it stores in memory.
+- **Six folder colours**: gold, fern, tomato, sky, lilac and stone. They look the same in light and dark mode, and a new folder takes the first one that is free.
+- **Quiet everywhere else**: a cool grey ground, white panels and dark ink, so the folders are the only strong colour on screen.
+- **Papers stay white**: a document looks like paper in both modes.
+- **Type**: Archivo Expanded Bold for titles and folder names, Archivo for the rest.
+- **Motion**: screens, folders and pages move together on one curve, and the controls appear once they have landed. Reduced motion is respected.
+
+---
+
+## 🔒 Data and Privacy
+
+- Folder and paper records are kept in Redux Toolkit and saved with MMKV. The files are in the app's own document folder.
 - Nothing is uploaded unless you turn on sync. The phone's own backup (iCloud or Google) may include the app's data.
-- With sync on, each paper is a file in your cloud storage, next to a small file with its name and folder. Files there are never changed, only added and removed, so a sync that is cut off does no harm.
-- Pictures of pages that are not saved yet wait in the same place. They are removed when you save or leave the camera, or at the next launch.
+- With sync on, each paper is a file in your cloud storage, next to a small file with its name and folder.
+- Pictures of pages that are not saved yet are removed when you save or leave the camera, or at the next launch.
 - Files are not encrypted by the app, on the phone or in the cloud, and there is no app lock.
 
-## Code
+---
 
-```
-modules/pdf-pages/     Native module that draws PDF pages (PDFKit, PdfRenderer)
-modules/cloud-access/  Native module that asks for access to Drive and looks at iCloud
-modules/page-scanner/  Native module that finds and straightens pages (Vision, OpenCV)
-src/app/               Routes only
-src/screens/           One folder per screen, with the parts only it uses
-src/components/        Shared parts, including the bottom sheets
-src/store/             Redux slices, selectors and saving
-src/files/             Importing, sharing and deleting files
-src/sync/              Keeping the phone and the cloud the same
-src/scan/              Corners, holding still, writing PDFs and saving a scan
-src/theme/             Colours, type, spacing and motion
-src/utils/             Small helpers
-```
+**Built with ♥ by [Priyanshu Gupta](https://priyanshu0007.vercel.app)**
 
-`modules/page-scanner` is a [Nitro](https://nitro.margelo.com) module, because the camera hands its frames to one directly. After changing its `*.nitro.ts` file, run `npm run specs` in that folder and commit what it generates.
-
-Tests sit next to the code they cover. The design and the reasons behind it are in `docs/superpowers/specs`.
-
-`react-native-reanimated` and `react-native-worklets` are pinned to newer releases than Expo suggests, and the shared element transitions were built and tested on those. That is why they are listed under `expo.install.exclude` in `package.json`.
+[![GitHub](https://img.shields.io/badge/GitHub-Priyanshu0007-181717?style=flat-square&logo=github)](https://github.com/Priyanshu0007)
+[![Portfolio](https://img.shields.io/badge/Portfolio-Live-22c55e?style=flat-square&logo=vercel)](https://priyanshu0007.vercel.app)
