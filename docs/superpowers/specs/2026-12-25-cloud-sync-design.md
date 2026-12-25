@@ -45,13 +45,14 @@ Approved by the user on 2026-12-25, with "start, make it", "I will right now foc
 Files are never changed, only added and removed, and the name says which version it holds. So one look at the list of names tells what is new, and two phones can never write to the same file.
 
 ```
-folder.<id>.<version>.json        name, colour, when it was made
-document.<id>.<version>.json      details, and its folder's name and colour (rule 4)
-document.<id>.<version>.deleted   a deletion, so that other phones follow it
-paper.<id>.<extension>            the file itself, which never changes
+folder.<id>.<version>.json                 name, colour, when it was made
+document.<id>.<version>.<upload>.json      details, and its folder's name and colour (rule 4)
+paper.<id>.<upload>.<extension>            the file itself
+folder.<id>.<version>.deleted              a deletion, so that other phones follow it
+document.<id>.<version>.deleted
 ```
 
-A version is the time of the change in milliseconds and four random characters.
+A version is the time of the change in milliseconds and four random characters. Every upload has a name of its own, and the record that names it is written only once it is whole. Drive can leave half a file behind under its real name; no record ever points to one (rule 3).
 
 ## Left to the builder
 
