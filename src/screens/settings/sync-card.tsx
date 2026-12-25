@@ -5,7 +5,7 @@ import { AppText } from '@/components/app-text';
 import { useAppSelector } from '@/store';
 import { syncNow, turnOffSync, turnOnSync } from '@/sync';
 import { cloudName } from '@/sync/cloud';
-import { space, touchSize, useColors } from '@/theme';
+import { space, touchSize, useColors, type Palette } from '@/theme';
 
 import { Card } from './card';
 import { describeSync } from './sync-status';
@@ -38,8 +38,8 @@ export function SyncCard() {
           value={on || signingIn}
           disabled={signingIn}
           onValueChange={(next) => (next ? void signIn() : turnOffSync())}
-          trackColor={{ true: colors.action, false: colors.line }}
-          thumbColor={on || signingIn ? colors.onAction : '#FFFFFF'}
+          trackColor={{ true: isApple ? colors.action : colors.inkSecondary, false: colors.line }}
+          thumbColor={thumbColor(on || signingIn, colors)}
           ios_backgroundColor={colors.line}
         />
       </View>
@@ -67,6 +67,12 @@ export function SyncCard() {
       )}
     </Card>
   );
+}
+
+/** Android's knob sticks out over its track, so it has to stand out from the card as well. */
+function thumbColor(isOn: boolean, colors: Palette) {
+  if (isApple) return isOn ? colors.onAction : '#FFFFFF';
+  return isOn ? colors.action : colors.inkSecondary;
 }
 
 const styles = StyleSheet.create({
