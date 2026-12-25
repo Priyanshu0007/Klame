@@ -51,7 +51,8 @@
           ]
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "react-native-cloud-storage"
     ],
     "experiments": {
       "typedRoutes": true,

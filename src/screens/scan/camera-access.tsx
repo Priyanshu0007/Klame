@@ -42,7 +42,7 @@ export function CameraAccess({ permission, onChooseFiles }: Props) {
       title="Scan with your camera"
       text={
         canRequestPermission
-          ? 'Klame finds the edges of your papers and straightens them. Your pictures stay on this phone.'
+          ? 'Klame finds the edges of your papers and straightens them, all on this phone.'
           : 'Klame may not use the camera yet. In Settings, turn on Camera for Klame, then come back.'
       }>
       {canRequestPermission ? (

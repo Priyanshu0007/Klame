@@ -10,10 +10,13 @@ import { Provider } from 'react-redux';
 
 import { KeyboardProvider } from '@/components/keyboard-provider';
 import { store, useAppSelector } from '@/store';
+import { startSync } from '@/sync';
 import { useColors, useIsDark } from '@/theme';
 import { searchShown } from '@/utils/open-search';
 
 export default function RootLayout() {
+  useEffect(startSync, []);
+
   return (
     <Provider store={store}>
       <GestureHandlerRootView style={{ flex: 1 }}>

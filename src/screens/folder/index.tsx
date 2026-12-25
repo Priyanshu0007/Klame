@@ -20,6 +20,7 @@ import { FolderEditor } from '@/components/sheets/folder-editor';
 import { MoveSheet } from '@/components/sheets/move-sheet';
 import { sortLabels, SortSheet } from '@/components/sheets/sort-sheet';
 import { useLanding } from '@/hooks/use-landing';
+import { useLeaveWhenGone } from '@/hooks/use-leave-when-gone';
 import { useTabBar } from '@/hooks/use-tab-bar';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { selectFolder, selectFolderSort, selectMonthGroups } from '@/store/selectors';
@@ -44,6 +45,7 @@ export function FolderScreen({ id }: { id: string }) {
   // Keeps drawing a folder that was just deleted while the screen leaves.
   const [folder, setFolder] = useState(saved);
   if (saved && saved !== folder) setFolder(saved);
+  useLeaveWhenGone(!saved);
   return folder ? <FolderContents folder={folder} /> : null;
 }
 

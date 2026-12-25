@@ -16,6 +16,12 @@ export class SyncError extends Error {
   }
 }
 
+class SyncStopped extends Error {
+  constructor() {
+    super('Sync: stopped');
+  }
+}
+
 export type Cloud = {
   list(): Promise<string[]>;
   read(name: string): Promise<string>;
@@ -48,7 +54,8 @@ const idOf = (key: string) => key.slice(key.indexOf('.') + 1);
 export async function syncOnce(
   cloud: Cloud,
   phone: Phone,
-  onProgress: (done: number, total: number) => void
+  onProgress: (done: number, total: number) => void,
+  signal?: AbortSignal
 ): Promise<{ failed: number }> {
   const { items } = readNames(await cloud.list());
   const { vault, versions, erasedAt } = phone.state();
@@ -67,6 +74,14 @@ export async function syncOnce(
   const live = arriving.filter(([, item]) => !item.deleted);
   const deleted = arriving.filter(([, item]) => item.deleted).map(asDeletion);
 
+  const stopIfAsked = () => {
+    if (signal?.aborted) throw new SyncStopped();
+  };
+  const receive = (incoming: Incoming[]) => {
+    stopIfAsked();
+    phone.receive(incoming);
+  };
+
   let done = 0;
   let total = live.length + erased.length + leaving().length;
   let failed = 0;
@@ -75,21 +90,24 @@ export async function syncOnce(
   /** One thing that goes wrong by itself does not hold up the rest. */
   async function forEach<T>(list: T[], work: (item: T) => Promise<void>) {
     await inParallel(list, async (item) => {
+      stopIfAsked();
       try {
         await work(item);
       } catch (error) {
         if (error instanceof SyncError && error.problem !== 'other') throw error;
+        if (error instanceof SyncStopped) throw error;
         failed += 1;
       }
+      stopIfAsked();
       done += 1;
       onProgress(done, total);
     });
   }
 
   await forEach(live.filter(([key]) => isFolder(key)), async ([key, { name, stamp }]) => {
-    phone.receive([{ key, stamp, folder: readFolder(await cloud.read(name), idOf(key)) }]);
+    receive([{ key, stamp, folder: readFolder(await cloud.read(name), idOf(key)) }]);
   });
-  phone.receive(deleted.filter(({ key }) => !isFolder(key)));
+  receive(deleted.filter(({ key }) => !isFolder(key)));
   await forEach(live.filter(([key]) => !isFolder(key)), async ([key, { name, stamp, paper }]) => {
     const document = readDocument(await cloud.read(name), idOf(key));
     if (!phone.hasPaper(document)) {
@@ -97,10 +115,10 @@ export async function syncOnce(
       if (!paper) throw new SyncError('other');
       await cloud.download(paper, document);
     }
-    phone.receive([{ key, stamp, document, page: await phone.firstPage(document) }]);
+    receive([{ key, stamp, document, page: await phone.firstPage(document) }]);
   });
   // A paper that did not arrive may still be in one of these folders here.
-  if (failed === 0) phone.receive(deleted.filter(({ key }) => isFolder(key)));
+  if (failed === 0) receive(deleted.filter(({ key }) => isFolder(key)));
 
   const toSend = leaving();
   total = done + erased.length + toSend.length;
@@ -145,6 +163,7 @@ export async function syncOnce(
     if (document && !upload) {
       upload = newUpload();
       await cloud.upload(paperName(document.id, upload, document.file), document);
+      stopIfAsked();
     }
     await cloud.write(recordName(key, version, upload), writeRecord(latest, key));
     await removeReplaced(item);

@@ -7,7 +7,7 @@ import ReanimatedSwipeable, {
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { fileUri } from '@/files/vault-files';
-import { useAppDispatch, useAppSelector } from '@/store';
+import { store, useAppDispatch, useAppSelector } from '@/store';
 import { selectFolder } from '@/store/selectors';
 import type { VaultDocument } from '@/store/types';
 import { documentRemoved } from '@/store/vault-slice';
@@ -138,7 +138,9 @@ export function useOpenDocument() {
 export function confirmDelete(document: VaultDocument, onDelete: () => void, onCancel?: () => void) {
   Alert.alert(
     `Delete “${document.name}”?`,
-    'There is no other copy in Klame. This cannot be undone.',
+    store.getState().sync.on
+      ? 'It is deleted on your other phones too. This cannot be undone.'
+      : 'There is no other copy in Klame. This cannot be undone.',
     [
       { text: 'Cancel', style: 'cancel', onPress: onCancel },
       { text: 'Delete', style: 'destructive', onPress: onDelete },

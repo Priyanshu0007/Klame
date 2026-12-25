@@ -128,8 +128,8 @@ function newPhone(cloud: MemoryCloud, folders?: Folder[], documents: VaultDocume
       files.set(document.file, contentOf(document.id));
       store.dispatch(documentsAdded([document]));
     },
-    sync: (onProgress: (done: number, total: number) => void = () => {}) =>
-      syncOnce(connection, phone, onProgress),
+    sync: (onProgress: (done: number, total: number) => void = () => {}, signal?: AbortSignal) =>
+      syncOnce(connection, phone, onProgress, signal),
   };
 }
 
@@ -380,6 +380,22 @@ test('one paper that cannot be read does not stop the others', async () => {
   cloud.files.set(cloud.names('document.1.')[0], '{"id":"1"');
   expect(await two.sync()).toEqual({ failed: 1 });
   expect(two.names()).toEqual(['2']);
+});
+
+test('a sync that is stopped takes in and sends nothing more', async () => {
+  const cloud = memoryCloud();
+  const [one, two] = [newPhone(cloud), newPhone(cloud)];
+  ['1', '2', '3', '4', '5'].forEach((id) => one.add(paper(id, { folderId: 'invoices' })));
+  await one.sync();
+  two.add(paper('mine', { folderId: 'invoices' }));
+  cloud.log.length = 0;
+  const stopper = new AbortController();
+  cloud.before((step) => {
+    if (step.startsWith('download')) stopper.abort();
+  });
+  await expect(two.sync(undefined, stopper.signal)).rejects.toThrow('stopped');
+  expect(two.names()).toEqual(['mine']);
+  expect(cloud.log.filter((entry) => !entry.startsWith('download'))).toEqual([]);
 });
 
 test('progress counts up to the number of things to do', async () => {

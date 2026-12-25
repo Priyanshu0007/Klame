@@ -1,0 +1,61 @@
+import type { SyncProblem, SyncStatus } from '@/store/sync-status-slice';
+import { countLabel } from '@/utils/format';
+
+type Where = { on: boolean; cloudName: string; isApple: boolean };
+
+/** What the Sync card says, and the one thing to do about it. */
+export function describeSync(
+  status: SyncStatus,
+  { on, cloudName, isApple }: Where
+): { text: string; action: string | undefined } {
+  if (status.kind === 'problem') {
+    const again = status.problem === 'signIn' && !isApple ? 'Sign in' : 'Try again';
+    // While it is off, the switch is what tries again.
+    return { text: problemText(status.problem, cloudName, isApple), action: on ? again : undefined };
+  }
+  if (!on) {
+    const phones = isApple ? 'iPhones' : 'Android phones';
+    return {
+      text: `Keeps your papers in ${cloudName} too, and the same on all your ${phones}.`,
+      action: undefined,
+    };
+  }
+  switch (status.kind) {
+    case 'idle':
+      return { text: 'Up to date', action: 'Sync now' };
+    case 'syncing':
+      return {
+        text: status.total > 0 ? `Syncing ${status.done} of ${status.total}` : 'Checking for changes',
+        action: undefined,
+      };
+    case 'sending':
+      return {
+        text: `${cloudName} is still sending ${countLabel(status.waiting, 'file')}`,
+        action: undefined,
+      };
+    case 'incomplete':
+      return {
+        text: `${countLabel(status.failed, 'file')} could not be synced yet`,
+        action: 'Try again',
+      };
+  }
+}
+
+function problemText(problem: SyncProblem, cloudName: string, isApple: boolean) {
+  switch (problem) {
+    case 'offline':
+      return 'No connection right now';
+    case 'cloudFull':
+      return `${cloudName} is full. Make some room there first.`;
+    case 'phoneFull':
+      return 'This phone is full. Make some room first.';
+    case 'signIn':
+      return isApple
+        ? 'Sign in to iCloud in the Settings app first, and turn on iCloud Drive.'
+        : 'Google wants you to sign in again';
+    case 'accountChanged':
+      return 'Sync is off, because this phone now uses another iCloud account.';
+    case 'other':
+      return `${cloudName} did not work this time`;
+  }
+}

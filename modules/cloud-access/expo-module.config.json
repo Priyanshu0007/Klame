@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["CloudAccessModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.cloudaccess.CloudAccessModule"]
+  }
+}
