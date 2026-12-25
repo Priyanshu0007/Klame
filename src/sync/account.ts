@@ -5,6 +5,8 @@ import { problemOf } from './problem-of';
 import { SyncError } from './sync-once';
 
 const ABOUT_ME = 'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)';
+/** Android itself would wait for good, and the switch cannot be used meanwhile. */
+const ANSWER_WITHIN = 15_000;
 
 /** The account to sync with. Null when the person decided not to. */
 export async function signIn(): Promise<string | null> {
@@ -30,16 +32,21 @@ export async function checkAccount(account: string): Promise<'same' | 'changed'>
 }
 
 async function emailOf(token: string) {
-  const response = await fetch(ABOUT_ME, { headers: { Authorization: `Bearer ${token}` } }).catch(
-    (error: unknown) => {
-      throw new SyncError('offline', error);
-    }
-  );
-  if (!response.ok) {
-    const reason = await response.text();
+  const { ok, text } = await askDrive(token).catch((error: unknown) => {
+    throw new SyncError('offline', error);
+  });
+  if (!ok) {
     // The Drive API is not turned on in the Google Cloud console.
-    throw new SyncError(reason.includes('accessNotConfigured') ? 'notSetUp' : 'other', reason);
+    throw new SyncError(text.includes('accessNotConfigured') ? 'notSetUp' : 'other', text);
   }
-  const { user } = (await response.json()) as { user: { emailAddress: string } };
+  const { user } = JSON.parse(text) as { user: { emailAddress: string } };
   return user.emailAddress;
+}
+
+async function askDrive(token: string) {
+  const response = await fetch(ABOUT_ME, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(ANSWER_WITHIN),
+  });
+  return { ok: response.ok, text: await response.text() };
 }
