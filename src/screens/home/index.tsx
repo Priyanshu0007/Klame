@@ -8,6 +8,7 @@ import { RoundButton } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { useAddFiles } from '@/components/sheets/add-files';
 import { FolderEditor } from '@/components/sheets/folder-editor';
+import { StatusBarFade } from '@/components/status-bar-fade';
 import { useTabBar } from '@/hooks/use-tab-bar';
 import { useAppSelector } from '@/store';
 import { selectFolderSummaries } from '@/store/selectors';
@@ -95,6 +96,7 @@ export function Home() {
           </View>
         )}
       </ScrollView>
+      <StatusBarFade />
       {sheets}
       <FolderEditor
         open={editor.open}

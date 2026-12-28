@@ -8,6 +8,7 @@ import { AppText } from '@/components/app-text';
 import { DocumentRow } from '@/components/document-row';
 import { EmptyState } from '@/components/empty-state';
 import { MoveSheet } from '@/components/sheets/move-sheet';
+import { StatusBarFade } from '@/components/status-bar-fade';
 import { useTabBar } from '@/hooks/use-tab-bar';
 import { useAppSelector } from '@/store';
 import { selectRecentGroups } from '@/store/selectors';
@@ -71,6 +72,7 @@ export function Recent() {
           }
         }}
       />
+      <StatusBarFade />
       <MoveSheet
         open={moving.open}
         document={moving.document}

@@ -6,6 +6,7 @@ import { AppText } from '@/components/app-text';
 import { FolderMark } from '@/components/folder-mark';
 import { SegmentedControl } from '@/components/segmented-control';
 import { sortLabels, SortSheet } from '@/components/sheets/sort-sheet';
+import { StatusBarFade } from '@/components/status-bar-fade';
 import { useTabBar } from '@/hooks/use-tab-bar';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { selectStorageUsed } from '@/store/selectors';
@@ -69,6 +70,7 @@ export function Settings() {
         </Pressable>
         <ClearCard />
       </ScrollView>
+      <StatusBarFade />
       <SortSheet
         open={sorting}
         value={defaultSort}
