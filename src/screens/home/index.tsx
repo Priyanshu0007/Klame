@@ -11,14 +11,14 @@ import { FolderEditor } from '@/components/sheets/folder-editor';
 import { useTabBar } from '@/hooks/use-tab-bar';
 import { useAppSelector } from '@/store';
 import { selectFolderSummaries } from '@/store/selectors';
-import { space, useColors } from '@/theme';
+import { radius, space, useColors } from '@/theme';
 import { countLabel } from '@/utils/format';
 
 import { FolderCard, textScale } from './folder-card';
 
 /** How much of each folder shows above the one in front of it. */
 const FOLDER_STEP = 117;
-const LAST_FOLDER_HEIGHT = 300;
+const FOLDER_HEIGHT = 200;
 
 export function Home() {
   const colors = useColors();
@@ -30,8 +30,6 @@ export function Home() {
   const { addFiles, sheets } = useAddFiles();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [editor, setEditor] = useState<{ open: boolean; id?: string }>({ open: false });
-  const [viewport, setViewport] = useState(0);
-  const [headerHeight, setHeaderHeight] = useState(0);
 
   // Folders that slid away come back when this screen does.
   useFocusEffect(useCallback(() => setOpenIndex(null), []));
@@ -42,20 +40,17 @@ export function Home() {
   };
 
   const files = summaries.reduce((sum, s) => sum + s.count, 0);
-  const step = FOLDER_STEP + (textScale(fontScale) - 1) * 48;
-  const lastTop = (summaries.length - 1) * step;
-  // The front folder reaches the bottom of the screen, like the front of a drawer.
-  const lastHeight = Math.max(LAST_FOLDER_HEIGHT, viewport - headerHeight - lastTop + space.xxl);
+  const textRoom = (textScale(fontScale) - 1) * 48;
+  const step = FOLDER_STEP + textRoom;
+  const height = FOLDER_HEIGHT + textRoom;
 
   return (
     <View collapsable={false} style={[styles.screen, { backgroundColor: colors.ground }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
-        onLayout={(event) => setViewport(event.nativeEvent.layout.height)}>
-        <View
-          style={[styles.header, { paddingTop: insets.top + space.md }]}
-          onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
+        contentContainerStyle={{ paddingBottom: tabBar.listEnd }}>
+        <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
           <View style={styles.titles}>
             <AppText variant="screenTitle" accessibilityRole="header" maxFontSizeMultiplier={1.4}>
               Klame
@@ -81,16 +76,16 @@ export function Home() {
             action={{ title: 'New folder', onPress: () => setEditor({ open: true }) }}
           />
         ) : (
-          <View style={{ height: lastTop + lastHeight - space.xxl }}>
+          <View style={{ height: (summaries.length - 1) * step + height }}>
             {summaries.map((summary, index) => (
               <FolderCard
                 key={summary.folder.id}
                 summary={summary}
                 index={index}
                 top={index * step}
-                visible={index === summaries.length - 1 ? lastHeight - space.xxl - tabBar.top : step}
-                // All reach the same line, so nothing shows under a folder once those in front leave.
-                height={lastTop + lastHeight - index * step}
+                height={height}
+                // The front folder shows down to where its bottom corners start to curve.
+                visible={index === summaries.length - 1 ? height - radius.folder : step}
                 away={openIndex !== null && index > openIndex}
                 opening={openIndex === index}
                 onPress={openFolder}

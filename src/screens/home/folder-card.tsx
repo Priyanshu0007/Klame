@@ -151,7 +151,7 @@ export function FolderCard({
             ))}
           </Animated.View>
           {/* Only the visible strip moves, or it would cover the folders in front on its way back. */}
-          <View style={[styles.front, { bottom: 0, backgroundColor: front }]} />
+          <View style={[styles.front, styles.wholeFront, { backgroundColor: front }]} />
           <Animated.View
             sharedTransitionTag={frontTag}
             sharedTransitionStyle={pageTransition}
@@ -197,7 +197,8 @@ const styles = StyleSheet.create({
     top: BACK_TOP,
     left: 0,
     right: 0,
-    bottom: 0,
+    // Stops above the front's bottom corners, or its darker edge would show around them.
+    bottom: radius.folder,
     borderRadius: radius.folder,
     borderCurve: 'continuous',
   },
@@ -212,6 +213,11 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.folder,
     borderTopRightRadius: radius.folder,
     borderCurve: 'continuous',
+  },
+  wholeFront: {
+    bottom: 0,
+    borderBottomLeftRadius: radius.folder,
+    borderBottomRightRadius: radius.folder,
   },
   line: { position: 'absolute', left: 0, right: 0, height: 1 },
   panel: {
