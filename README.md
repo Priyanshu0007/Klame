@@ -93,6 +93,7 @@ Pages are found by Vision on iOS and OpenCV on Android, on the phone itself. On 
 Settings has a switch that keeps your papers in your own cloud storage too: iCloud on iPhone, Google Drive on Android. It is off until you turn it on. The two do not see each other, so papers do not follow you from an Android phone to an iPhone.
 
 - It syncs when you open the app or come back to it, and a moment after you change something. It does not run while the app is closed.
+- Choose Manual in Settings to sync only when you press “Sync now”.
 - If two phones change the same paper or folder, the change made last wins.
 - Turning sync off keeps the papers on the phone and the copy in the cloud.
 - "Delete everything" asks whether to delete them only here, or also from the cloud and your other phones.

@@ -85,12 +85,14 @@ function StorageCard() {
   const colors = useColors();
   const { total, folders } = useAppSelector(selectStorageUsed);
   const syncing = useAppSelector((state) => state.sync.on);
+  const autoSync = useAppSelector((state) => state.settings.autoSync);
+  const inCloud = autoSync ? `and in ${cloudName}` : `and in ${cloudName} once synced`;
   return (
     <Card>
       <View>
         <AppText variant="folderName">{formatSize(total)}</AppText>
         <AppText variant="meta" tone="inkSecondary">
-          {syncing ? `On this phone and in ${cloudName}` : 'Stored only on this phone'}
+          {syncing ? `On this phone ${inCloud}` : 'Stored only on this phone'}
         </AppText>
       </View>
       <View

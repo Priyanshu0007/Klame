@@ -11,7 +11,7 @@ Approved by the user on 2026-12-25, with "start, make it", "I will right now foc
 - **Status in words:** "Up to date", "Syncing 3 of 12", or what is wrong and what to do about it.
 - **Synced:** folders (name, colour), papers and their details. **Not synced:** theme, sorting, when a paper was last opened, scanned pages that are not saved.
 - Every paper is on every phone, so everything works without a connection.
-- It syncs when the app opens or comes back, a moment after each change, and on "Sync now". Not while the app is closed.
+- It syncs when the app opens or comes back, a moment after each change, and on "Sync now". Not while the app is closed. Set to Manual, it syncs only on "Sync now", and says when it last did.
 - **Delete everything** asks, when sync is on: only on this phone (which also turns sync off), or everywhere.
 - Turning sync off keeps the papers on the phone and the copy in the cloud.
 

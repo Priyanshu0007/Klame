@@ -1,7 +1,9 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { AppState } from 'react-native';
 
 import { rootReducer } from '@/store/root';
-import { syncTurnedOn } from '@/store/sync-slice';
+import { autoSyncSet } from '@/store/settings-slice';
+import { everythingErased, syncTurnedOn } from '@/store/sync-slice';
 import { doc, folder, stateWith } from '@/store/test-fixtures';
 import { documentsAdded } from '@/store/vault-slice';
 
@@ -9,8 +11,9 @@ import { checkAccount, signIn } from './account';
 import { cloud, forgetToken, uploadsLeft } from './cloud';
 import { SyncError } from './sync-once';
 
-import { syncNow, turnOffSync, turnOnSync } from './index';
+import { chooseAutoSync, startSync, syncNow, turnOffSync, turnOnSync } from './index';
 
+let mockItemsChanged = () => {};
 let mockStore: ReturnType<typeof newStore>;
 const newStore = () =>
   configureStore({
@@ -21,6 +24,10 @@ const newStore = () =>
 jest.mock('@/store', () => ({
   get store() {
     return mockStore;
+  },
+  onItemsChanged: (_: number, callback: () => void) => {
+    mockItemsChanged = callback;
+    return () => {};
   },
 }));
 jest.mock('@/files/vault-files', () => ({
@@ -161,6 +168,77 @@ test('turning it off stops a sync that is running', async () => {
   expect(cloud.upload).toHaveBeenCalledTimes(1);
   expect(mockStore.getState().sync).toMatchObject({ on: false, account: null });
   expect(status()).toEqual({ kind: 'idle' });
+});
+
+describe('syncing by itself', () => {
+  let comeBack: () => void;
+  let stopSync: () => void;
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
+  const begin = async () => {
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+      comeBack = () => listener('active');
+      return { remove: () => {} } as ReturnType<typeof AppState.addEventListener>;
+    });
+    stopSync = startSync();
+    await settled();
+  };
+  afterEach(() => stopSync());
+
+  test('it does when the app opens or comes back, and after a change', async () => {
+    mockStore.dispatch(syncTurnedOn('mine'));
+    await begin();
+    expect(list).toHaveBeenCalledTimes(1);
+    comeBack();
+    await settled();
+    expect(list).toHaveBeenCalledTimes(2);
+    mockItemsChanged();
+    await settled();
+    expect(list).toHaveBeenCalledTimes(3);
+  });
+
+  test('it does not when the person wants to do it, until they ask', async () => {
+    mockStore.dispatch(syncTurnedOn('mine'));
+    mockStore.dispatch(autoSyncSet(false));
+    await begin();
+    comeBack();
+    mockItemsChanged();
+    await settled();
+    expect(list).not.toHaveBeenCalled();
+    await syncNow();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  test('it still finishes deleting everything, which was asked for', async () => {
+    mockStore.dispatch(syncTurnedOn('mine'));
+    mockStore.dispatch(autoSyncSet(false));
+    mockStore.dispatch(everythingErased({ at: 9, versions: {} }));
+    await begin();
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(mockStore.getState().sync.erasedAt).toBe(0);
+    comeBack();
+    await settled();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  test('choosing it again catches up at once', async () => {
+    mockStore.dispatch(syncTurnedOn('mine'));
+    mockStore.dispatch(autoSyncSet(false));
+    await begin();
+    chooseAutoSync(true);
+    await settled();
+    expect(mockStore.getState().settings.autoSync).toBe(true);
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+});
+
+test('it notes when a sync was finished, and not when one failed', async () => {
+  mockStore.dispatch(syncTurnedOn('mine'));
+  list.mockRejectedValueOnce(new SyncError('offline'));
+  await syncNow();
+  expect(mockStore.getState().sync.syncedAt).toBeNull();
+  const before = Date.now();
+  await syncNow();
+  expect(mockStore.getState().sync.syncedAt).toBeGreaterThanOrEqual(before);
 });
 
 test('it is not up to date before iCloud has sent everything', async () => {

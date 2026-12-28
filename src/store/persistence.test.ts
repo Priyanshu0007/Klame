@@ -26,6 +26,7 @@ test('sync goes on after the app starts again', () => {
     account: 'me@example.com',
     versions: { 'document.1': { stamp: '5-ab', deleted: true as const } },
     erasedAt: 4,
+    syncedAt: 6,
   };
   saveState(storage, { ...stateWith([folder('a')], []), sync });
   expect(loadState(storage, true).sync).toEqual(sync);
@@ -37,7 +38,7 @@ test.each([[undefined], [null], ['on'], [{ on: true, versions: { 'document.1': 5
     const vault = { folders: [folder('a')], documents: [doc('1')] };
     const loaded = loadState(memoryStorage({ 'vault:v1': JSON.stringify({ vault, sync }) }), true);
     expect(loaded.vault).toEqual(vault);
-    expect(loaded.sync).toEqual({ on: false, account: null, versions: {}, erasedAt: 0 });
+    expect(loaded.sync).toEqual({ on: false, account: null, versions: {}, erasedAt: 0, syncedAt: null });
   }
 );
 
@@ -94,8 +95,16 @@ test('settings saved before there was a camera take pages by themselves', () => 
   const vault = { folders: [folder('a')], documents: [] };
   const saved = (settings: object) => memoryStorage({ 'vault:v1': JSON.stringify({ vault, settings }) });
   const old = { theme: 'dark', defaultSort: 'name' };
-  expect(loadState(saved(old), true).settings).toEqual({ ...old, autoCapture: true });
+  expect(loadState(saved(old), true).settings).toMatchObject({ ...old, autoCapture: true });
   expect(loadState(saved({ ...old, autoCapture: false }), true).settings?.autoCapture).toBe(false);
+});
+
+test('sync goes by itself unless the person chose otherwise', () => {
+  const vault = { folders: [folder('a')], documents: [] };
+  const autoSync = (settings: object) =>
+    loadState(memoryStorage({ 'vault:v1': JSON.stringify({ vault, settings }) }), true).settings?.autoSync;
+  expect(autoSync({ theme: 'dark' })).toBe(true);
+  expect(autoSync({ autoSync: false })).toBe(false);
 });
 
 test('pages that are not saved yet are never written down', () => {

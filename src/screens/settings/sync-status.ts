@@ -1,7 +1,13 @@
 import type { SyncProblem, SyncStatus } from '@/store/sync-status-slice';
-import { countLabel } from '@/utils/format';
+import { countLabel, formatMoment } from '@/utils/format';
 
-type Where = { on: boolean; cloudName: string; isApple: boolean };
+type Where = {
+  on: boolean;
+  autoSync: boolean;
+  syncedAt: number | null;
+  cloudName: string;
+  isApple: boolean;
+};
 
 type Action = { label: string; does: 'sync' | 'signIn' };
 
@@ -16,7 +22,7 @@ const googleActions: Partial<Record<SyncProblem, Action>> = { signIn, notSetUp: 
 /** What the Sync card says, and the one thing to do about it. */
 export function describeSync(
   status: SyncStatus,
-  { on, cloudName, isApple }: Where
+  { on, autoSync, syncedAt, cloudName, isApple }: Where
 ): { text: string; action: Action | undefined } {
   if (status.kind === 'problem') {
     // On an iPhone, signing in happens in the Settings app.
@@ -33,7 +39,7 @@ export function describeSync(
   }
   switch (status.kind) {
     case 'idle':
-      return { text: 'Up to date', action: syncNow };
+      return { text: autoSync ? 'Up to date' : lastSynced(syncedAt), action: syncNow };
     case 'syncing':
       return {
         text: status.total > 0 ? `Syncing ${status.done} of ${status.total}` : 'Checking for changes',
@@ -51,6 +57,10 @@ export function describeSync(
       };
   }
 }
+
+/** Without syncing by itself, the app cannot say that it is up to date. */
+const lastSynced = (at: number | null) =>
+  at === null ? 'Press “Sync now” to sync your papers' : `Last synced ${formatMoment(at)}`;
 
 function problemText(problem: SyncProblem, cloudName: string, isApple: boolean) {
   switch (problem) {

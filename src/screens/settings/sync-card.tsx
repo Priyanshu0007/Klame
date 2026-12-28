@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { SegmentedControl } from '@/components/segmented-control';
 import { useAppSelector } from '@/store';
-import { syncNow, turnOffSync, turnOnSync } from '@/sync';
+import { chooseAutoSync, syncNow, turnOffSync, turnOnSync } from '@/sync';
 import { cloudName } from '@/sync/cloud';
 import { space, touchSize, useColors, type Palette } from '@/theme';
 
@@ -12,12 +13,19 @@ import { describeSync } from './sync-status';
 
 const isApple = Platform.OS === 'ios';
 
+type When = 'auto' | 'manual';
+const whens: { value: When; label: string }[] = [
+  { value: 'auto', label: 'Automatic' },
+  { value: 'manual', label: 'Manual' },
+];
+
 export function SyncCard() {
   const colors = useColors();
-  const { on, account } = useAppSelector((state) => state.sync);
+  const { on, account, syncedAt } = useAppSelector((state) => state.sync);
+  const autoSync = useAppSelector((state) => state.settings.autoSync);
   const status = useAppSelector((state) => state.syncStatus);
   const [signingIn, setSigningIn] = useState(false);
-  const { text, action } = describeSync(status, { on, cloudName, isApple });
+  const { text, action } = describeSync(status, { on, autoSync, syncedAt, cloudName, isApple });
   const title = `Sync with ${cloudName}`;
 
   const signIn = async () => {
@@ -52,6 +60,14 @@ export function SyncCard() {
           </AppText>
         )}
       </View>
+      {on && (
+        <SegmentedControl
+          label="When to sync"
+          options={whens}
+          value={autoSync ? 'auto' : 'manual'}
+          onChange={(next) => chooseAutoSync(next === 'auto')}
+        />
+      )}
       {action && (
         <Pressable
           accessibilityRole="button"
