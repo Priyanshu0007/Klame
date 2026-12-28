@@ -7,7 +7,11 @@ type Action = { label: string; does: 'sync' | 'signIn' };
 
 const syncNow: Action = { label: 'Sync now', does: 'sync' };
 const tryAgain: Action = { label: 'Try again', does: 'sync' };
+/** Google has to be asked, as a sync alone does not find out that the app is set up by now. */
+const askAgain: Action = { label: 'Try again', does: 'signIn' };
 const signIn: Action = { label: 'Sign in', does: 'signIn' };
+
+const googleActions: Partial<Record<SyncProblem, Action>> = { signIn, notSetUp: askAgain };
 
 /** What the Sync card says, and the one thing to do about it. */
 export function describeSync(
@@ -16,7 +20,7 @@ export function describeSync(
 ): { text: string; action: Action | undefined } {
   if (status.kind === 'problem') {
     // On an iPhone, signing in happens in the Settings app.
-    const again = status.problem === 'signIn' && !isApple ? signIn : tryAgain;
+    const again = (!isApple && googleActions[status.problem]) || tryAgain;
     // While it is off, the switch is what tries again.
     return { text: problemText(status.problem, cloudName, isApple), action: on ? again : undefined };
   }

@@ -14,6 +14,17 @@ test.each([
   expect(problemOf(Object.assign(new Error('x'), { code }))).toBe(problem);
 });
 
+test.each([
+  ['ERR_NOT_SET_UP', 'notSetUp'],
+  ['ERR_OFFLINE', 'offline'],
+  ['ERR_GOOGLE', 'signIn'],
+])('a token that could not be had because of %s means %s', (code, problem) => {
+  // react-native-cloud-storage calls every one of them a failed sign in, and keeps the reason.
+  const details = Object.assign(new Error('x'), { code });
+  const error = Object.assign(new Error('x'), { code: 'ERR_AUTHENTICATION_FAILED', details });
+  expect(problemOf(error)).toBe(problem);
+});
+
 test('a problem that is known already stays what it is', () => {
   expect(problemOf(new SyncError('phoneFull'))).toBe('phoneFull');
 });

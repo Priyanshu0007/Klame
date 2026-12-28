@@ -94,6 +94,27 @@ test('a sign in that fails says why', async () => {
   expect(status()).toEqual({ kind: 'problem', problem: 'offline' });
 });
 
+test('an app that Google does not know is not blamed on the account by the next sync', async () => {
+  mockStore.dispatch(syncTurnedOn('mine'));
+  jest.mocked(signIn).mockRejectedValue(new SyncError('notSetUp'));
+  list.mockRejectedValue(new SyncError('signIn'));
+  await turnOnSync();
+  // Closing Google's screen brings the app back, and that starts a sync.
+  await syncNow();
+  expect(status()).toEqual({ kind: 'problem', problem: 'notSetUp' });
+});
+
+test('nor by a sync that was running already', async () => {
+  mockStore.dispatch(syncTurnedOn('mine'));
+  jest.mocked(signIn).mockRejectedValue(new SyncError('notSetUp'));
+  list.mockImplementation(async () => {
+    await turnOnSync();
+    throw new SyncError('signIn');
+  });
+  await syncNow();
+  expect(status()).toEqual({ kind: 'problem', problem: 'notSetUp' });
+});
+
 test('with another account on the phone, sync turns off before any file moves', async () => {
   mockStore.dispatch(syncTurnedOn('mine'));
   jest.mocked(checkAccount).mockResolvedValue('changed');

@@ -5,6 +5,7 @@ import { describeSync } from './sync-status';
 const on = { on: true, cloudName: 'Google Drive', isApple: false };
 const syncNow = { label: 'Sync now', does: 'sync' };
 const tryAgain = { label: 'Try again', does: 'sync' };
+const askAgain = { label: 'Try again', does: 'signIn' };
 const signIn = { label: 'Sign in', does: 'signIn' };
 
 test.each<[SyncStatus, string, object | undefined]>([
@@ -19,7 +20,7 @@ test.each<[SyncStatus, string, object | undefined]>([
     'Google Drive is full. Make some room there first.',
     tryAgain,
   ],
-  [{ kind: 'problem', problem: 'notSetUp' }, 'Klame is not set up for Google Drive yet', tryAgain],
+  [{ kind: 'problem', problem: 'notSetUp' }, 'Klame is not set up for Google Drive yet', askAgain],
   [{ kind: 'problem', problem: 'signIn' }, 'Google wants you to sign in again', signIn],
 ])('%j', (status, text, action) => {
   expect(describeSync(status, on)).toEqual({ text, action });

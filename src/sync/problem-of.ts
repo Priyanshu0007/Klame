@@ -15,6 +15,12 @@ const problems = new Map<unknown, SyncProblem>([
 
 export function problemOf(error: unknown): SyncProblem {
   if (error instanceof SyncError) return error.problem;
-  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
-  return problems.get(code) ?? 'other';
+  // Whatever goes wrong while getting a token, the library calls a failed sign in, with the reason in `details`.
+  return problems.get(codeOf(detailsOf(error))) ?? problems.get(codeOf(error)) ?? 'other';
 }
+
+const codeOf = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+
+const detailsOf = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'details' in error ? error.details : undefined;

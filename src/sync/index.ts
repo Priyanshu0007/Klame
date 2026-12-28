@@ -114,6 +114,7 @@ function stop() {
 async function syncIfOn(signal: AbortSignal) {
   const { on, account, erasedAt } = store.getState().sync;
   if (!on || account === null) return;
+  const wasNotSetUp = isNotSetUp();
   show({ kind: 'syncing', done: 0, total: 0 });
   try {
     if ((await checkAccount(account)) === 'changed') {
@@ -132,8 +133,17 @@ async function syncIfOn(signal: AbortSignal) {
     store.dispatch(syncFinished(erasedAt));
     show({ kind: 'idle' });
   } catch (error) {
-    if (!signal.aborted) show({ kind: 'problem', problem: problemOf(error) });
+    if (signal.aborted) return;
+    const problem = problemOf(error);
+    // Only signing in finds out that Google does not know the app. To a sync it looks like a lost account.
+    const notSetUp = problem === 'signIn' && (wasNotSetUp || isNotSetUp());
+    show({ kind: 'problem', problem: notSetUp ? 'notSetUp' : problem });
   }
+}
+
+function isNotSetUp() {
+  const { syncStatus } = store.getState();
+  return syncStatus.kind === 'problem' && syncStatus.problem === 'notSetUp';
 }
 
 /** A token can be refused before its time. A new one may do; if not, the person has to sign in. */
