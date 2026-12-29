@@ -186,6 +186,7 @@ Klame/
 │   ├── page-scanner/     # Finds and straightens pages (Vision, OpenCV), with Nitro
 │   ├── pdf-pages/        # Draws PDF pages (PDFKit, PdfRenderer)
 │   └── cloud-access/     # Asks for access to Drive and looks at iCloud
+├── plugins/              # Changes to the native projects
 ├── src/
 │   ├── app/              # Routes only
 │   ├── screens/          # One folder per screen, with the parts only it uses
@@ -261,6 +262,14 @@ The iOS simulator has no camera. The Android emulator has one: set the back came
 | `npx expo-doctor` | Check the project's packages and config |
 
 After changing the `*.nitro.ts` file in `modules/page-scanner`, run `npm run specs` in that folder and commit what it generates.
+
+### Release Size
+
+- **OpenCV is our own small build**: only the three modules the scanner uses, which saves about 16 MB. To change its version or modules, edit and run `modules/page-scanner/opencv/build.sh`, then commit what it makes. There is no 32-bit x86 version, so scanning does not work on such an emulator.
+- **Android release builds are shrunk**: R8 removes unused code and resources, and only the two kinds of processor that phones have are included. This is set in `app.json`.
+- **iOS archives lose the symbols of finished frameworks**: `plugins/strip-frameworks.js` does this and keeps a copy with the archive's dSYMs for crash reports.
+
+After changing a plugin or its settings in `app.json`, run `npx expo prebuild` to make the native folders again.
 
 `react-native-reanimated` and `react-native-worklets` are pinned to newer releases than Expo suggests, because the shared element transitions were built and tested on those. That is why they are listed under `expo.install.exclude` in `package.json`.
 

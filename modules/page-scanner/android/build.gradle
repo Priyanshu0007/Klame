@@ -68,5 +68,6 @@ dependencies {
   implementation project(":react-native-nitro-image")
   // The version VisionCamera uses.
   implementation "androidx.camera:camera-core:1.7.0-rc02"
-  implementation "org.opencv:opencv:4.14.0"
+  // Only what the scanner uses. Made by ../opencv/build.sh, with its native part in src/main/jniLibs.
+  implementation files("libs/opencv.jar")
 }
