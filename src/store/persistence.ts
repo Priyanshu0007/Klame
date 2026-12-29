@@ -60,7 +60,7 @@ function isVault(value: unknown): value is VaultState {
 }
 
 function readSettings(value: unknown): SettingsState {
-  const { theme, defaultSort, autoCapture } = (isRecord(value) ? value : {}) as Partial<SettingsState>;
+  const { theme, defaultSort, autoCapture, autoSync } = (isRecord(value) ? value : {}) as Partial<SettingsState>;
   return {
     theme: theme && ['system', 'light', 'dark'].includes(theme) ? theme : defaultSettings.theme,
     defaultSort:
@@ -68,6 +68,7 @@ function readSettings(value: unknown): SettingsState {
         ? defaultSort
         : defaultSettings.defaultSort,
     autoCapture: typeof autoCapture === 'boolean' ? autoCapture : defaultSettings.autoCapture,
+    autoSync: typeof autoSync === 'boolean' ? autoSync : defaultSettings.autoSync,
   };
 }
 
@@ -76,11 +77,12 @@ function readSync(value: unknown): SyncState {
   if (!isRecord(value) || !isRecord(value.versions)) return noSync;
   const known = Object.values(value.versions).every((v) => isRecord(v) && typeof v.stamp === 'string');
   if (!known) return noSync;
-  const { on, account, versions, erasedAt } = value as Partial<SyncState>;
+  const { on, account, versions, erasedAt, syncedAt } = value as Partial<SyncState>;
   return {
     on: on === true && typeof account === 'string',
     account: typeof account === 'string' ? account : null,
     versions: versions ?? {},
     erasedAt: typeof erasedAt === 'number' ? erasedAt : 0,
+    syncedAt: typeof syncedAt === 'number' ? syncedAt : null,
   };
 }

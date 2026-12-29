@@ -2,6 +2,7 @@ import { AppState } from 'react-native';
 
 import { hasFile, importDeps } from '@/files/vault-files';
 import { deleteVault, onItemsChanged, store } from '@/store';
+import { autoSyncSet } from '@/store/settings-slice';
 import { syncFinished, syncTurnedOff, syncTurnedOn } from '@/store/sync-slice';
 import { syncStatusChanged, type SyncStatus } from '@/store/sync-status-slice';
 import { vaultSynced, type VaultState } from '@/store/vault-slice';
@@ -47,17 +48,29 @@ let stopper = new AbortController();
 
 const show = (status: SyncStatus) => store.dispatch(syncStatusChanged(status));
 
-/** Syncs when the app opens or comes back, and a moment after something changes. */
+/** Syncs when the app opens or comes back, and a moment after something changes, unless the person does it. */
 export function startSync() {
   const appState = AppState.addEventListener('change', (state) => {
-    if (state === 'active') void syncNow();
+    if (state === 'active') syncByItself();
   });
-  const stopListening = onItemsChanged(AFTER_CHANGE, () => void syncNow());
-  void syncNow();
+  const stopListening = onItemsChanged(AFTER_CHANGE, syncByItself);
+  syncByItself();
   return () => {
     appState.remove();
     stopListening();
   };
+}
+
+function syncByItself() {
+  const { settings, sync } = store.getState();
+  // Deleting everything was asked for, so it is finished either way.
+  if (settings.autoSync || sync.erasedAt > 0) void syncNow();
+}
+
+/** Chosen again, it catches up at once. */
+export function chooseAutoSync(auto: boolean) {
+  store.dispatch(autoSyncSet(auto));
+  if (auto) void syncNow();
 }
 
 /** One at a time. Asked during a sync, it runs once more after it, for what changed since. */
@@ -114,6 +127,7 @@ function stop() {
 async function syncIfOn(signal: AbortSignal) {
   const { on, account, erasedAt } = store.getState().sync;
   if (!on || account === null) return;
+  const wasNotSetUp = isNotSetUp();
   show({ kind: 'syncing', done: 0, total: 0 });
   try {
     if ((await checkAccount(account)) === 'changed') {
@@ -129,11 +143,20 @@ async function syncIfOn(signal: AbortSignal) {
       show({ kind: 'incomplete', failed });
       return;
     }
-    store.dispatch(syncFinished(erasedAt));
+    store.dispatch(syncFinished({ erasedAt, at: Date.now() }));
     show({ kind: 'idle' });
   } catch (error) {
-    if (!signal.aborted) show({ kind: 'problem', problem: problemOf(error) });
+    if (signal.aborted) return;
+    const problem = problemOf(error);
+    // Only signing in finds out that Google does not know the app. To a sync it looks like a lost account.
+    const notSetUp = problem === 'signIn' && (wasNotSetUp || isNotSetUp());
+    show({ kind: 'problem', problem: notSetUp ? 'notSetUp' : problem });
   }
+}
+
+function isNotSetUp() {
+  const { syncStatus } = store.getState();
+  return syncStatus.kind === 'problem' && syncStatus.problem === 'notSetUp';
 }
 
 /** A token can be refused before its time. A new one may do; if not, the person has to sign in. */

@@ -1,16 +1,16 @@
 import { useNavigation } from 'expo-router';
 import { StackActions } from 'expo-router/react-navigation';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { floatingBar, holdTransition, radius, space, touchSize, useColors } from '@/theme';
+import { floatingBar, holdTransition, radius, space } from '@/theme';
 import { openSearch } from '@/utils/open-search';
 
-import { AppText } from './app-text';
-import { searchTab, TabIcon, tabs, useFloatingSurface } from './floating-tabs';
+import { searchTab, TabIcon, useFloatingSurface } from './floating-tabs';
 import { PressScale } from './press-scale';
 import { useSharedTag, useTab } from './shared-screen';
+import { SlidingTabs } from './sliding-tabs';
 
 /**
  * The floating tab bar, laid out like the one iOS draws: the tabs in a pill, and Search in a circle
@@ -20,7 +20,6 @@ import { useSharedTag, useTab } from './shared-screen';
  * and in front.
  */
 export function TabBar() {
-  const colors = useColors();
   const surface = useFloatingSurface();
   const insets = useSafeAreaInsets();
   const current = useTab();
@@ -44,25 +43,7 @@ export function TabBar() {
       // The gap between the two parts belongs to the screen behind.
       pointerEvents="box-none"
       style={[styles.bar, { bottom: insets.bottom + floatingBar.gap }]}>
-      <View style={[styles.pill, surface]}>
-        {tabs.map((tab) => {
-          const selected = tab.name === current;
-          return (
-            <PressScale
-              key={tab.name}
-              accessibilityRole="tab"
-              accessibilityLabel={tab.label}
-              accessibilityState={{ selected }}
-              onPress={() => open(tab.name)}
-              style={[styles.tab, selected && { backgroundColor: colors.line }]}>
-              <TabIcon tab={tab} selected={selected} />
-              <AppText variant="tab" numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                {tab.label}
-              </AppText>
-            </PressScale>
-          );
-        })}
-      </View>
+      <SlidingTabs current={current} onOpen={open} />
       <PressScale
         accessibilityRole="tab"
         accessibilityLabel={searchTab.label}
@@ -87,16 +68,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: space.sm,
   },
-  pill: { flex: 1, flexDirection: 'row', padding: space.xs, borderRadius: radius.round },
   circle: {
     width: floatingBar.height,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.round,
-  },
-  tab: {
-    flex: 1,
-    minHeight: touchSize,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.round,

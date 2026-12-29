@@ -7,12 +7,15 @@ export type SettingsState = {
   defaultSort: SortKey;
   /** The camera takes a page's picture by itself once the page is still. */
   autoCapture: boolean;
+  /** Sync goes by itself. Otherwise only when the person asks for it. */
+  autoSync: boolean;
 };
 
 export const defaultSettings: SettingsState = {
   theme: 'system',
   defaultSort: 'newest',
   autoCapture: true,
+  autoSync: true,
 };
 
 const settingsSlice = createSlice({
@@ -28,8 +31,11 @@ const settingsSlice = createSlice({
     autoCaptureSet(state, { payload }: PayloadAction<boolean>) {
       state.autoCapture = payload;
     },
+    autoSyncSet(state, { payload }: PayloadAction<boolean>) {
+      state.autoSync = payload;
+    },
   },
 });
 
-export const { themeSet, defaultSortSet, autoCaptureSet } = settingsSlice.actions;
+export const { themeSet, defaultSortSet, autoCaptureSet, autoSyncSet } = settingsSlice.actions;
 export const settingsReducer = settingsSlice.reducer;

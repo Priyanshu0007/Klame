@@ -7,6 +7,7 @@ import { AppText } from '@/components/app-text';
 import { DocumentRow } from '@/components/document-row';
 import { EmptyState } from '@/components/empty-state';
 import { MoveSheet } from '@/components/sheets/move-sheet';
+import { StatusBarFade } from '@/components/status-bar-fade';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useTabBar } from '@/hooks/use-tab-bar';
 import { useAppSelector } from '@/store';
@@ -84,6 +85,8 @@ export function Search() {
           />
         )}
       />
+      {/* iOS has its own bar up there for the search. */}
+      {Platform.OS === 'android' && <StatusBarFade />}
       <MoveSheet
         open={moving.open}
         document={moving.document}
