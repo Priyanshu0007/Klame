@@ -19,6 +19,7 @@ import { folderSpring } from '@/theme';
 import { listenToFolder, type ListPlace } from '@/utils/open-folder';
 
 import { folderFrame } from './folder-geometry';
+import { tapFolder, type Opening } from './tap-folder';
 
 /** The rest is a few slow points, in which building the folder's screen cannot be seen. */
 const NEARLY_LANDED = 0.97;
@@ -31,14 +32,6 @@ const READY_WAIT = 400;
 const SWAP_FRAMES = Platform.OS === 'ios' ? 4 : 2;
 
 const folderHref = (id: string) => ({ pathname: '/(home)/folder/[id]', params: { id } }) as const;
-
-type Opening = {
-  id: string;
-  /** `landed` is while the folder's own screen is in front. */
-  phase: 'opening' | 'landed' | 'closing';
-  /** The movement is over, but the folder's screen may still be drawing. */
-  arrived?: boolean;
-};
 
 type Drawer = {
   ids: string[];
@@ -84,11 +77,13 @@ export function useFolderOpening({ ids, step, height, visible, scrollY }: Drawer
   const openFolder = (id: string) => {
     if (reducedMotion) {
       router.navigate(folderHref(id));
-    } else if (!current || current.id === id) {
+      return;
+    }
+    const tap = tapFolder(current, id);
+    if (tap === 'open') {
       setPlace(undefined);
       setCurrent({ id, phase: 'opening' });
-    } else if (current.phase === 'closing') {
-      // One folder moves at a time. This one starts when the other is shut.
+    } else if (tap === 'wait') {
       next.current = id;
     }
   };
