@@ -14,6 +14,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { SharedPageImage } from '@/components/page-image';
+import { haptics } from '@/haptics';
 import type { VaultDocument } from '@/store/types';
 import { radius } from '@/theme';
 
@@ -104,6 +105,10 @@ export function ZoomablePage({
   const from = useSharedValue(atRest);
   const startFocal = useSharedValue({ x: 0, y: 0 });
   const pulling = useSharedValue(false);
+  /** Letting go of the page now would close it. */
+  const pulledFar = useSharedValue(false);
+  /** Said once in a pinch, or fingers resting at the largest size would say it over and over. */
+  const saidLimit = useSharedValue(false);
   const gliding = useSharedValue(false);
 
   useAnimatedReaction(
@@ -184,6 +189,7 @@ export function ZoomablePage({
       stopGliding();
       from.set(placement());
       startFocal.set({ x: event.focalX, y: event.focalY });
+      saidLimit.set(from.get().scale >= MAX_SCALE);
     })
     .onUpdate((event) => {
       const next = Math.min(MAX_SCALE, Math.max(0.8, from.get().scale * event.scale));
@@ -192,6 +198,9 @@ export function ZoomablePage({
       scale.set(next);
       x.set(offset.x);
       y.set(offset.y);
+      if (next < MAX_SCALE || saidLimit.get()) return;
+      saidLimit.set(true);
+      haptics.limit();
     })
     .onEnd(() => {
       const now = placement();
@@ -249,6 +258,7 @@ export function ZoomablePage({
     .onStart((event) => {
       from.set(placement());
       pulling.set(!scrolls || (event.translationY > 0 && y.get() > -1));
+      pulledFar.set(false);
     })
     .onUpdate((event) => {
       if (!pulling.get()) {
@@ -260,6 +270,10 @@ export function ZoomablePage({
       x.set(event.translationX * 0.6);
       y.set(pulled);
       scale.set(1 - Math.min(0.18, pulled / 1600));
+      const far = pulled > DISMISS_DISTANCE;
+      if (far === pulledFar.get()) return;
+      pulledFar.set(far);
+      haptics.tick();
     })
     .onEnd((event) => {
       if (!pulling.get()) {

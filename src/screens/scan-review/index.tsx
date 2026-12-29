@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { impactAsync, ImpactFeedbackStyle, notificationAsync, NotificationFeedbackType } from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, FlatList, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -16,6 +15,7 @@ import { Sheet } from '@/components/sheet';
 import { ChooseFolder, FAN_SIZE } from '@/components/sheets/choose-folder';
 import { FolderEditor } from '@/components/sheets/folder-editor';
 import { NameSheet } from '@/components/sheets/name-sheet';
+import { haptics } from '@/haptics';
 import { useBackButton } from '@/hooks/use-back-button';
 import { useFolderLook } from '@/hooks/use-document-look';
 import { remakePage, turnPage } from '@/scan/remake-page';
@@ -113,8 +113,10 @@ function ReviewContents({ pages, into, at }: Props & { pages: ScanPage[] }) {
   const retake = () =>
     router.dismissTo({ pathname: '/(home)/scan', params: { ...(into && { into }), retake: page.id } });
 
-  const tell = () =>
+  const tell = () => {
+    haptics.failed();
     Alert.alert('The page could not be changed', 'Check that this phone has free space, then try again.');
+  };
   const change = (id: string, changes: Parameters<typeof remakePage>[1]) =>
     dispatch(remakePage(id, changes, flatten)).catch(tell);
 
@@ -125,6 +127,7 @@ function ReviewContents({ pages, into, at }: Props & { pages: ScanPage[] }) {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
+          haptics.removed();
           dispatch(scanPageRemoved(page.id));
           if (pages.length === 1) scanMore();
           else if (index === pages.length - 1) scrollTo(index - 1);
@@ -148,7 +151,7 @@ function ReviewContents({ pages, into, at }: Props & { pages: ScanPage[] }) {
     setSheet(null);
 
     if (unsaved.length > 0) {
-      void notificationAsync(NotificationFeedbackType.Error);
+      haptics.failed();
       // What was saved must not be saved again.
       for (const { id } of state.scan.pages) if (!unsaved.includes(id)) dispatch(scanPageRemoved(id));
       Alert.alert(
@@ -157,7 +160,7 @@ function ReviewContents({ pages, into, at }: Props & { pages: ScanPage[] }) {
       );
       return;
     }
-    void notificationAsync(NotificationFeedbackType.Success);
+    haptics.done();
     dispatch(scanCleared());
     // Past the camera, to where scanning started.
     router.dismiss(2);
@@ -295,7 +298,7 @@ function ReviewContents({ pages, into, at }: Props & { pages: ScanPage[] }) {
             page={page}
             others={papers.length - 1}
             onChoose={(look) => {
-              void impactAsync(ImpactFeedbackStyle.Light);
+              if (look !== page.look) haptics.tick();
               void change(page.id, { look });
             }}
             onUseForAll={() => {
@@ -319,10 +322,7 @@ function ReviewContents({ pages, into, at }: Props & { pages: ScanPage[] }) {
             previews={pages.slice(0, FAN_SIZE).map((p) => p.flat)}
             folderId={folderId}
             saving={saving}
-            onSelect={(id) => {
-              setFolderId(id);
-              void impactAsync(ImpactFeedbackStyle.Light);
-            }}
+            onSelect={setFolderId}
             onNewFolder={() => setSheet('new-folder')}
             onConfirm={() => void save(folderId)}
           />

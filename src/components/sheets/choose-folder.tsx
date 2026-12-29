@@ -4,6 +4,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { FolderList } from '@/components/folder-list';
 import { PagePreview } from '@/components/page-image';
+import { haptics } from '@/haptics';
 import { useAppSelector } from '@/store';
 import { selectFolder } from '@/store/selectors';
 import { space } from '@/theme';
@@ -55,7 +56,14 @@ export function ChooseFolder(props: Props) {
       <AppText variant="folderName" accessibilityRole="header" style={styles.question}>
         {count === 1 ? 'Where does this go?' : `Where do these ${count} go?`}
       </AppText>
-      <FolderList selected={folderId} onSelect={onSelect} onNewFolder={onNewFolder} />
+      <FolderList
+        selected={folderId}
+        onSelect={(id) => {
+          if (id !== folderId) haptics.tick();
+          onSelect(id);
+        }}
+        onNewFolder={onNewFolder}
+      />
       <View style={styles.confirm}>
         <Button
           title={folder ? `Add ${countLabel(count, 'file')} to ${folder.name}` : 'Choose a folder'}

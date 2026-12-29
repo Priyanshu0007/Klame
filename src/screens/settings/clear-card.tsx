@@ -1,6 +1,7 @@
 import { Alert, Pressable } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { haptics } from '@/haptics';
 import { useAppSelector } from '@/store';
 import { selectDocuments } from '@/store/selectors';
 import { deleteEverything } from '@/sync';
@@ -14,6 +15,10 @@ export function ClearCard() {
   const syncing = useAppSelector((state) => state.sync.on);
   const what = count === 0 ? 'Your folders' : `${countLabel(count, 'file')} and your folders`;
 
+  const clear = (everywhere: boolean) => {
+    deleteEverything(everywhere);
+    haptics.removed();
+  };
   const confirm = () =>
     Alert.alert(
       'Delete everything?',
@@ -24,18 +29,18 @@ export function ClearCard() {
         { text: 'Cancel', style: 'cancel' },
         ...(syncing
           ? [
-              { text: 'Only here', onPress: () => deleteEverything(false) },
+              { text: 'Only here', onPress: () => clear(false) },
               {
                 text: 'Everywhere',
                 style: 'destructive' as const,
-                onPress: () => deleteEverything(true),
+                onPress: () => clear(true),
               },
             ]
           : [
               {
                 text: 'Delete everything',
                 style: 'destructive' as const,
-                onPress: () => deleteEverything(false),
+                onPress: () => clear(false),
               },
             ]),
       ]

@@ -8,6 +8,7 @@ import { Icon } from '@/components/icon';
 import { NameField } from '@/components/name-field';
 import { Sheet } from '@/components/sheet';
 import { importDeps } from '@/files/vault-files';
+import { haptics } from '@/haptics';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { selectFolderSummaries } from '@/store/selectors';
 import type { Folder } from '@/store/types';
@@ -33,6 +34,7 @@ export function FolderEditor({ open, folder, onClose, onCreated, onDeleted }: Pr
     onClose();
     onDeleted?.();
     dispatch(folderRemoved({ id, moveTo }));
+    haptics.removed();
   };
 
   return (
@@ -122,7 +124,10 @@ function EditorForm({ folder, onClose, onCreated, onRemove, onChooseTarget }: Fo
             accessibilityRole="radio"
             accessibilityLabel={option}
             accessibilityState={{ checked: option === color }}
-            onPress={() => setColor(option)}
+            onPress={() => {
+              if (option !== color) haptics.tick();
+              setColor(option);
+            }}
             style={[styles.color, { backgroundColor: folderColors[option].front }]}>
             {option === color && <Icon name="check" color={folderInk} size={20} />}
           </Pressable>

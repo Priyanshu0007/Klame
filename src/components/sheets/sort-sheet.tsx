@@ -1,5 +1,6 @@
 import { Sheet } from '@/components/sheet';
 import { SheetRow } from '@/components/sheet-row';
+import { haptics } from '@/haptics';
 import type { SortKey } from '@/store/types';
 
 export const sortLabels: Record<SortKey, { full: string; short: string }> = {
@@ -27,6 +28,7 @@ export function SortSheet({ open, value, onChange, onClose }: Props) {
           title={sortLabels[key].full}
           selected={key === value}
           onPress={() => {
+            if (key !== value) haptics.tick();
             onChange(key);
             onClose();
           }}

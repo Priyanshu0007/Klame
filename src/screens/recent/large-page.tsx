@@ -4,6 +4,7 @@ import { AppText } from '@/components/app-text';
 import { FolderLabel, useOpenDocument } from '@/components/document-row';
 import { SharedPageImage } from '@/components/page-image';
 import { PressScale } from '@/components/press-scale';
+import { haptics } from '@/haptics';
 import type { VaultDocument } from '@/store/types';
 import { space } from '@/theme';
 
@@ -22,7 +23,10 @@ export function LargePage({ document, onMove }: Props) {
       accessibilityActions={[{ name: 'move', label: 'Move' }]}
       onAccessibilityAction={() => onMove(document)}
       onPress={() => open(document.id)}
-      onLongPress={() => onMove(document)}
+      onLongPress={() => {
+        haptics.hold();
+        onMove(document);
+      }}
       style={{ width: pageWidth }}>
       <SharedPageImage document={document} width={pageWidth} />
       <AppText variant="rowName" numberOfLines={2} style={styles.name}>

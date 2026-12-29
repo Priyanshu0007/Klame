@@ -1,10 +1,9 @@
-import { selectionAsync } from 'expo-haptics';
 import type { PageCorners } from 'page-scanner';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
 
+import { haptics } from '@/haptics';
 import { cornerNames, moveCorner, moveSide, sideCorners, sideNames, type CornerName, type SideName } from '@/scan/corners';
 import { folderInk, motion, paper, radius, touchSize } from '@/theme';
 
@@ -53,6 +52,8 @@ function useDrag(
 ) {
   const start = useSharedValue<PageCorners | null>(null);
   const held = useSharedValue(0);
+  /** Said once in a drag, or a finger resting where the page would fold would say it over and over. */
+  const saidLimit = useSharedValue(false);
 
   const drag = Gesture.Pan()
     .minDistance(0)
@@ -64,7 +65,8 @@ function useDrag(
       touched.set(place(corners.get()));
       held.set(withTiming(1, grow));
       moving.set(withTiming(1, grow));
-      scheduleOnRN(selectionAsync);
+      saidLimit.set(false);
+      haptics.grab();
     })
     .onUpdate((event) => {
       const from = start.get();
@@ -72,6 +74,10 @@ function useDrag(
       const next = move(from, { x: event.translationX / width, y: event.translationY / height });
       // The start comes back when the page would fold. Then it stays as it was last.
       if (next !== from) corners.set(next);
+      else if (!saidLimit.get()) {
+        saidLimit.set(true);
+        haptics.limit();
+      }
       touched.set(place(corners.get()));
     })
     .onFinalize(() => {

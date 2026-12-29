@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { AppText } from '@/components/app-text';
 import { PagePreview } from '@/components/page-image';
 import { fileUri } from '@/files/vault-files';
+import { haptics } from '@/haptics';
 import type { FolderSummary } from '@/store/selectors';
 import {
   folderColors,
@@ -87,7 +88,10 @@ export function FolderCard({
         accessibilityActions={[{ name: 'edit', label: 'Edit folder' }]}
         onAccessibilityAction={() => onLongPress(folder.id)}
         onPress={() => onPress(folder.id)}
-        onLongPress={() => onLongPress(folder.id)}
+        onLongPress={() => {
+          haptics.hold();
+          onLongPress(folder.id);
+        }}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
         // Screen readers tap the middle of this, so it leaves out the part other folders cover.

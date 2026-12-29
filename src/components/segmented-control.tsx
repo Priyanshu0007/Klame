@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppText } from '@/components/app-text';
+import { haptics } from '@/haptics';
 import { pageCurve, radius, useColors } from '@/theme';
 
 type Props<T extends string> = {
@@ -50,7 +51,10 @@ export function SegmentedControl<T extends string>({
             key={option.value}
             accessibilityRole="radio"
             accessibilityState={{ checked: option.value === value }}
-            onPress={() => onChange(option.value)}
+            onPress={() => {
+              if (option.value !== value) haptics.tick();
+              onChange(option.value);
+            }}
             style={styles.option}>
             <AppText
               variant="label"

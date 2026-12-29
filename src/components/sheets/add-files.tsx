@@ -1,4 +1,3 @@
-import { impactAsync, ImpactFeedbackStyle, notificationAsync, NotificationFeedbackType } from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -10,6 +9,7 @@ import { SheetRow } from '@/components/sheet-row';
 import { importDocuments, type PickedFile } from '@/files/import-documents';
 import { pickFiles, previewPicked } from '@/files/pick-files';
 import { clearTemporaryCopies, importDeps } from '@/files/vault-files';
+import { haptics } from '@/haptics';
 import { useAppDispatch, useAppStore } from '@/store';
 import { selectDocuments, selectFolder, selectLikelyFolder } from '@/store/selectors';
 import { documentsAdded } from '@/store/vault-slice';
@@ -52,9 +52,8 @@ export function useAddFiles({ into, onAdded }: Options = {}) {
     clearTemporaryCopies();
     setFailed(result.failed);
     setStep(result.failed.length > 0 ? 'failed' : 'closed');
-    void notificationAsync(
-      result.failed.length > 0 ? NotificationFeedbackType.Error : NotificationFeedbackType.Success
-    );
+    if (result.failed.length > 0) haptics.failed();
+    else haptics.done();
     if (result.failed.length === 0) onAdded?.();
   };
 
@@ -67,6 +66,7 @@ export function useAddFiles({ into, onAdded }: Options = {}) {
     } catch (error) {
       // A second tap while the picker is opening needs no message.
       if ((error as { code?: string }).code !== 'ERR_PICKING_IN_PROGRESS') {
+        haptics.failed();
         Alert.alert(
           'Could not open the files',
           'If they are stored online, check your connection. Also check that this phone has free space, then try again.'
@@ -114,10 +114,7 @@ export function useAddFiles({ into, onAdded }: Options = {}) {
           previews={previews}
           folderId={folderId}
           saving={importing}
-          onSelect={(id) => {
-            setFolderId(id);
-            void impactAsync(ImpactFeedbackStyle.Light);
-          }}
+          onSelect={setFolderId}
           onNewFolder={() => setStep('new-folder')}
           onConfirm={() => void runImport(picked, folderId)}
         />

@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { FolderList } from '@/components/folder-list';
 import { Sheet } from '@/components/sheet';
+import { haptics } from '@/haptics';
 import { useAppDispatch } from '@/store';
 import type { VaultDocument } from '@/store/types';
 import { documentMoved } from '@/store/vault-slice';
@@ -15,7 +16,10 @@ export function MoveSheet({ document, open, onClose }: Props) {
   const [creating, setCreating] = useState(false);
 
   const moveTo = (folderId: string) => {
-    if (document) dispatch(documentMoved({ id: document.id, folderId }));
+    if (document && document.folderId !== folderId) {
+      dispatch(documentMoved({ id: document.id, folderId }));
+      haptics.placed();
+    }
     onClose();
   };
 

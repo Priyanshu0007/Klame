@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button, RoundButton } from '@/components/button';
+import { haptics } from '@/haptics';
 import { between, largestMove, wholePicture } from '@/scan/corners';
 import { remakePage } from '@/scan/remake-page';
 import { findPage, flatten } from '@/scan/scan-files';
@@ -99,6 +100,7 @@ function EdgeEditor({ page, fresh }: { page: ScanPage; fresh?: boolean }) {
     setFinding(false);
     setHint(found ? hints.found : hints.notFound);
     if (found) moveTo(found);
+    else haptics.attention();
   };
 
   const takeWhole = () => {
@@ -109,9 +111,10 @@ function EdgeEditor({ page, fresh }: { page: ScanPage; fresh?: boolean }) {
   const done = () => {
     const next = corners.get();
     if (largestMove(next, page.corners) > 0.0005) {
-      dispatch(remakePage(page.id, { corners: next }, flatten)).catch(() =>
-        Alert.alert('The page could not be changed', 'Check that this phone has free space, then try again.')
-      );
+      dispatch(remakePage(page.id, { corners: next }, flatten)).catch(() => {
+        haptics.failed();
+        Alert.alert('The page could not be changed', 'Check that this phone has free space, then try again.');
+      });
     }
     router.back();
   };
