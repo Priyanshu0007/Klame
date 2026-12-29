@@ -9,9 +9,13 @@ export const motion = {
   /** A screen's own controls, shown once the shared views have landed. */
   settle: 180,
   press: 120,
+  /** The folder on the splash screen becoming the first one on Home. */
+  boot: 720,
 } as const;
 
 export const pageEasing = Easing.bezier(...curve);
+/** Lets the folder on the splash screen be recognised before it goes. */
+export const bootEasing = Easing.bezier(0.6, 0, 0.15, 1);
 export const pageCurve = cubicBezier(...curve);
 export const pressCurve = cubicBezier(0.23, 1, 0.32, 1);
 

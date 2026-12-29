@@ -201,6 +201,8 @@ export function useFolderOpening({ ids, step, height, visible, scrollY }: Drawer
     place,
     statusBarFade,
     openFolder,
+    /** The top of the first folder in the list. */
+    listTop,
     setHeaderHeight: (id: string, value: number) =>
       setHeaderHeights((was) => (was[id] === value ? was : { ...was, [id]: value })),
     onListLayout: ({ nativeEvent }: LayoutChangeEvent) => listTop.set(nativeEvent.layout.y),

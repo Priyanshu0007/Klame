@@ -8,6 +8,8 @@ import { Appearance, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
 
+import { BootProvider } from '@/boot';
+import { TabBarVeil } from '@/boot/tab-bar-veil';
 import { KeyboardProvider } from '@/components/keyboard-provider';
 import { prepareHaptics } from '@/haptics';
 import { store, useAppSelector } from '@/store';
@@ -52,7 +54,10 @@ function Navigation() {
         },
       }}>
       <BottomSheetProvider>
-        <Tabs />
+        <BootProvider>
+          <Tabs />
+          {Platform.OS === 'ios' && <TabBarVeil />}
+        </BootProvider>
       </BottomSheetProvider>
       <StatusBar style="auto" />
     </ThemeProvider>
