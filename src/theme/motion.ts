@@ -4,7 +4,7 @@ import { cubicBezier, Easing, ReduceMotion, SharedTransition } from 'react-nativ
 const curve = [0.3, 0.3, 0.2, 1] as const;
 
 export const motion = {
-  /** Screens, folders and pages moving together. */
+  /** Pages moving from one screen to another. */
   page: 420,
   /** A screen's own controls, shown once the shared views have landed. */
   settle: 180,
@@ -15,17 +15,16 @@ export const pageEasing = Easing.bezier(...curve);
 export const pageCurve = cubicBezier(...curve);
 export const pressCurve = cubicBezier(0.23, 1, 0.32, 1);
 
-const moveTogether = () =>
-  SharedTransition.duration(motion.page).easing(pageEasing).reduceMotion(ReduceMotion.System);
+/** A page moving between a list, a document and the reading view. */
+export const pageTransition = SharedTransition.duration(motion.page)
+  .easing(pageEasing)
+  .reduceMotion(ReduceMotion.System);
 
-export const pageTransition = moveTogether();
 /**
- * For a view that is in the same place on both screens. Reanimated ends a move between equal places
- * at once, so this waits in place, above the views that do move.
+ * A folder opening and closing. Springs, because going back halfway has to turn the folder around
+ * without a stop. Neither bounces, as nothing threw the folder.
  */
-export const holdTransition = SharedTransition.duration(1).delay(motion.page);
-/** For a pair of views with different text: one fades out on the way, the other in on landing. */
-export const crossfadeTransition = moveTogether().fadeContent({
-  fadeOut: { end: 0.35 },
-  fadeIn: { duration: 160 },
-});
+export const folderSpring = {
+  open: { duration: 400, dampingRatio: 1 },
+  close: { duration: 340, dampingRatio: 1 },
+} as const;

@@ -3,6 +3,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useAppSelector } from '@/store';
 import { selectMonthGroups } from '@/store/selectors';
 import { space } from '@/theme';
+import type { ListPlace } from '@/utils/open-folder';
 import { groupItems } from '@/utils/group-items';
 
 import { AppText } from './app-text';
@@ -13,6 +14,8 @@ import { EmptyState } from './empty-state';
 const PREVIEW_ITEMS = 11;
 
 export const folderListTop = space.sm;
+
+const listStart: ListPlace = { index: 0, top: folderListTop };
 
 export function MonthTitle({ title }: { title: string }) {
   return (
@@ -32,16 +35,22 @@ export function EmptyFolder({ onAdd }: { onAdd?: () => void }) {
   );
 }
 
+type PreviewProps = {
+  id: string;
+  /** How far the list was scrolled when its folder closed. */
+  place?: ListPlace;
+};
+
 /**
- * The top of a folder's list, as it looks when the folder is open. The folder card carries it while
- * it opens, so the list comes out of the folder already filled in.
+ * A folder's list, as it looks when the folder is open. The folder card carries it while it opens
+ * and closes, so the list comes out of the folder already filled in.
  */
-export function FolderListPreview({ id }: { id: string }) {
+export function FolderListPreview({ id, place = listStart }: PreviewProps) {
   const { width } = useWindowDimensions();
   const groups = useAppSelector((state) => selectMonthGroups(state, id));
-  const items = groupItems(groups).slice(0, PREVIEW_ITEMS);
+  const items = groupItems(groups).slice(place.index, place.index + PREVIEW_ITEMS);
   return (
-    <View pointerEvents="none" style={[styles.preview, { width }]}>
+    <View pointerEvents="none" style={[styles.preview, { width, top: place.top }]}>
       {items.length === 0 && <EmptyFolder />}
       {items.map((item) =>
         item.type === 'title' ? (
@@ -55,6 +64,6 @@ export function FolderListPreview({ id }: { id: string }) {
 }
 
 const styles = StyleSheet.create({
-  preview: { position: 'absolute', top: 0, left: 0, paddingTop: folderListTop },
+  preview: { position: 'absolute', left: 0 },
   month: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.xs },
 });

@@ -69,7 +69,7 @@
 
 - **A drawer, not a file list**: folders are your categories. Touch and hold one to rename, recolour or delete it.
 - **Scan or add**: use the camera, or pick PDFs and photos from the system file picker.
-- **One movement**: a folder opens into its list, and a paper opens out of its row, with shared element transitions.
+- **One movement**: a folder opens into its list, and a paper opens out of its row, without a cut between screens.
 - **A real reader**: pinch or double tap to zoom, swipe between pages, pull down to close.
 - **Search**: finds papers by their name or their folder's name, and ignores accents.
 - **Your own cloud**: optional sync through iCloud on iPhone and Google Drive on Android.
@@ -118,7 +118,7 @@ The copy is in a space that only Klame can open. You will not find it among your
 
 | Technology | Version | Role |
 |------------|---------|------|
-| [Reanimated](https://docs.swmansion.com/react-native-reanimated/) | `4.8` | Shared element transitions and CSS transitions |
+| [Reanimated](https://docs.swmansion.com/react-native-reanimated/) | `4.8` | Shared element transitions, springs and CSS transitions |
 | [Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/) | `3.3` | Zooming, paging and pulling pages |
 | [React Native Bottom Sheet](https://github.com/software-mansion/react-native-bottom-sheet) | `1.1` | Sheets |
 | [FlashList](https://shopify.github.io/flash-list/) | `2.3` | Long lists |
