@@ -123,6 +123,7 @@ The copy is in a space that only Klame can open. You will not find it among your
 | [React Native Bottom Sheet](https://github.com/software-mansion/react-native-bottom-sheet) | `1.1` | Sheets |
 | [FlashList](https://shopify.github.io/flash-list/) | `2.3` | Long lists |
 | [Sortables](https://github.com/MatiPl01/react-native-sortables) | `1.11` | Dragging scanned pages into order |
+| [Pulsar](https://docs.swmansion.com/pulsar/) | `1.7` | Haptics |
 
 ### Camera, Files & State
 
@@ -194,6 +195,7 @@ Klame/
 │   ├── scan/             # Corners, holding still, writing PDFs and saving a scan
 │   ├── sync/             # Keeping the phone and the cloud the same
 │   ├── theme/            # Colours, type, spacing and motion
+│   ├── haptics/          # What the app says through touch
 │   ├── hooks/
 │   └── utils/
 ├── assets/               # Icons and the Archivo typeface
@@ -298,6 +300,7 @@ The simulator needs nothing except being signed in to iCloud. A real iPhone need
 - **Papers stay white**: a document looks like paper in both modes.
 - **Type**: Archivo Expanded Bold for titles and folder names, Archivo for the rest.
 - **Motion**: screens, folders and pages move together on one curve, and the controls appear once they have landed. Reduced motion is respected.
+- **Touch**: the phone answers when something is chosen, held, moved, deleted, saved or goes wrong. Plain taps stay silent.
 
 ---
 

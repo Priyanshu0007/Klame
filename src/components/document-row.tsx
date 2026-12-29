@@ -7,6 +7,7 @@ import ReanimatedSwipeable, {
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { fileUri } from '@/files/vault-files';
+import { haptics } from '@/haptics';
 import { store, useAppDispatch, useAppSelector } from '@/store';
 import { selectFolder } from '@/store/selectors';
 import type { VaultDocument } from '@/store/types';
@@ -143,7 +144,14 @@ export function confirmDelete(document: VaultDocument, onDelete: () => void, onC
       : 'There is no other copy in Klame. This cannot be undone.',
     [
       { text: 'Cancel', style: 'cancel', onPress: onCancel },
-      { text: 'Delete', style: 'destructive', onPress: onDelete },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          haptics.removed();
+          onDelete();
+        },
+      },
     ],
     { cancelable: true, onDismiss: onCancel }
   );

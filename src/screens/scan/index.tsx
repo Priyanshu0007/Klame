@@ -1,4 +1,3 @@
-import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
 import { useIsFocused, useNavigation, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState, type ComponentRef, type RefObject } from 'react';
@@ -20,6 +19,7 @@ import { EdgeSwipe } from '@/components/edge-swipe';
 import { PressScale } from '@/components/press-scale';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useAddFiles } from '@/components/sheets/add-files';
+import { haptics } from '@/haptics';
 import { useAppActive } from '@/hooks/use-app-active';
 import { useBackButton } from '@/hooks/use-back-button';
 import { cornerNames } from '@/scan/corners';
@@ -97,11 +97,19 @@ export function ScanScreen({ into, retake }: Props) {
       return;
     }
     ask(true);
+    haptics.attention();
     Alert.alert(
       count === 1 ? 'Discard this page?' : `Discard ${count} pages?`,
       'What you scanned has not been saved yet.',
       [
-        { text: 'Discard', style: 'destructive', onPress: close },
+        {
+          text: 'Discard',
+          style: 'destructive',
+          onPress: () => {
+            haptics.removed();
+            close();
+          },
+        },
         { text: 'Keep scanning', style: 'cancel', onPress: () => ask(false) },
       ]
     );
@@ -220,6 +228,7 @@ function Scanner({ device, into, retake, stage, paused, onProblem }: ScannerProp
       return;
     }
     if (inFront && kind === 'page' && !found) {
+      haptics.attention();
       dispatch(scanPageAdded(page));
       router.navigate({ pathname: '/(home)/scan/edges/[id]', params: { id: page.id, fresh: '1' } });
       return;
@@ -236,20 +245,23 @@ function Scanner({ device, into, retake, stage, paused, onProblem }: ScannerProp
 
   /** A failure is worth telling only while the scan is still there. */
   const tell = (title: string, text: string) => {
-    if (stage.current !== 'closed') Alert.alert(title, text);
+    if (stage.current === 'closed') return;
+    haptics.failed();
+    Alert.alert(title, text);
   };
 
   const capture = async () => {
     taking.current = true;
     setCapturing(true);
     try {
-      void impactAsync(ImpactFeedbackStyle.Medium);
       const photo = await photoOutput.capturePhotoToFile(
         { flashMode: device.hasFlash ? flash : 'off' },
         {
           onWillCapturePhoto: () => {
             blink.set(withSequence(withTiming(0.85, { duration: 50 }), withTiming(0, { duration: 220 })));
           },
+          // Not before: the phone would shake while the picture is taken, and blur small print.
+          onDidCapturePhoto: haptics.shutter,
         }
       );
       finder.taken();
@@ -313,7 +325,10 @@ function Scanner({ device, into, retake, stage, paused, onProblem }: ScannerProp
             accessibilityRole="switch"
             accessibilityLabel="Take pages by itself"
             accessibilityState={{ checked: auto }}
-            onPress={() => dispatch(autoCaptureSet(!auto))}
+            onPress={() => {
+              haptics.tick();
+              dispatch(autoCaptureSet(!auto));
+            }}
             style={[styles.auto, auto && styles.autoOn]}>
             <AppText variant="label" maxFontSizeMultiplier={1.3} style={{ color: auto ? folderInk : paper }}>
               Auto
@@ -326,7 +341,10 @@ function Scanner({ device, into, retake, stage, paused, onProblem }: ScannerProp
             label={`${label}. Change`}
             variant="glass"
             color={paper}
-            onPress={() => setFlash(next)}
+            onPress={() => {
+              haptics.tick();
+              setFlash(next);
+            }}
           />
         )}
       </View>

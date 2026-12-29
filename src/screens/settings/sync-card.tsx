@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { SegmentedControl } from '@/components/segmented-control';
+import { haptics } from '@/haptics';
 import { useAppSelector } from '@/store';
 import { chooseAutoSync, syncNow, turnOffSync, turnOnSync } from '@/sync';
 import { cloudName } from '@/sync/cloud';
@@ -44,7 +45,12 @@ export function SyncCard() {
           accessibilityLabel={title}
           value={on || signingIn}
           disabled={signingIn}
-          onValueChange={(next) => (next ? void signIn() : turnOffSync())}
+          onValueChange={(next) => {
+            // The switch that iOS draws does this itself.
+            if (!isApple) haptics.tick();
+            if (next) void signIn();
+            else turnOffSync();
+          }}
           trackColor={{ true: isApple ? colors.action : colors.inkSecondary, false: colors.line }}
           thumbColor={thumbColor(on || signingIn, colors)}
           ios_backgroundColor={colors.line}

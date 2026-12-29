@@ -1,5 +1,4 @@
 import { useFocusEffect } from 'expo-router';
-import { selectionAsync } from 'expo-haptics';
 import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector, State } from 'react-native-gesture-handler';
@@ -15,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { haptics } from '@/haptics';
 import { radius, space, useColors, useIsDark } from '@/theme';
 
 import { AppText } from './app-text';
@@ -81,7 +81,7 @@ export function SlidingTabs({ current, onOpen }: Props) {
       const next = clamp(Math.round(at), 0, LAST);
       if (next === nearest.get()) return;
       nearest.set(next);
-      scheduleOnRN(selectionAsync);
+      haptics.tick();
     })
     .onFinalize((event) => {
       const cancelled = event.state === State.CANCELLED;

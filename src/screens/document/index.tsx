@@ -25,6 +25,7 @@ import { MoveSheet } from '@/components/sheets/move-sheet';
 import { NameSheet } from '@/components/sheets/name-sheet';
 import { shareDocument } from '@/files/share-document';
 import { fileExists } from '@/files/vault-files';
+import { haptics } from '@/haptics';
 import { useDocumentLook } from '@/hooks/use-document-look';
 import { useLeaveWhenGone } from '@/hooks/use-leave-when-gone';
 import { useAppDispatch, useAppSelector } from '@/store';
@@ -128,9 +129,10 @@ function DocumentContents({ document }: { document: VaultDocument }) {
     if (pinched) setTimeout(() => current.current?.reset(), motion.page + motion.settle);
   };
   const share = () =>
-    shareDocument(document).catch(() =>
-      Alert.alert('Could not share this file', 'Check that there is free space on this phone, then try again.')
-    );
+    shareDocument(document).catch(() => {
+      haptics.failed();
+      Alert.alert('Could not share this file', 'Check that there is free space on this phone, then try again.');
+    });
   const remove = () => {
     router.back();
     // The page needs its image until it has landed back in the list.
@@ -212,7 +214,14 @@ function DocumentContents({ document }: { document: VaultDocument }) {
             <AppText variant="folderName" style={[styles.centered, { color: text }]}>
               This file is no longer on this phone
             </AppText>
-            <Button title="Remove from Klame" variant="danger" onPress={remove} />
+            <Button
+              title="Remove from Klame"
+              variant="danger"
+              onPress={() => {
+                haptics.removed();
+                remove();
+              }}
+            />
           </View>
         )}
 

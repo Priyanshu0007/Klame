@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
 
 import { KeyboardProvider } from '@/components/keyboard-provider';
+import { prepareHaptics } from '@/haptics';
 import { store, useAppSelector } from '@/store';
 import { startSync } from '@/sync';
 import { useColors, useIsDark } from '@/theme';
@@ -16,6 +17,7 @@ import { searchShown } from '@/utils/open-search';
 
 export default function RootLayout() {
   useEffect(startSync, []);
+  useEffect(prepareHaptics, []);
 
   return (
     <Provider store={store}>
