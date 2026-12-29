@@ -1,8 +1,10 @@
 import { useNavigation } from 'expo-router';
 import { StackActions } from 'expo-router/react-navigation';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useBoot } from '@/boot';
 import { floatingBar, radius, space } from '@/theme';
 import { openSearch } from '@/utils/open-search';
 
@@ -21,6 +23,14 @@ export function TabBar() {
   const insets = useSafeAreaInsets();
   const current = useTab();
   const navigation = useNavigation();
+  const { progress } = useBoot();
+  const bottom = insets.bottom + floatingBar.gap;
+  // Comes in with the folders when the app opens, as the one on iOS does.
+  const arrival = useAnimatedStyle(() => {
+    const left = interpolate(progress.get(), [0.35, 1], [1, 0], 'clamp');
+    // A little more than its height, for the shadow.
+    return { transform: [{ translateY: left * (floatingBar.height + bottom + space.xxl) }] };
+  });
 
   if (current === searchTab.name) return null;
 
@@ -32,11 +42,11 @@ export function TabBar() {
   };
 
   return (
-    <View
+    <Animated.View
       accessibilityRole="tablist"
       // The gap between the two parts belongs to the screen behind.
       pointerEvents="box-none"
-      style={[styles.bar, { bottom: insets.bottom + floatingBar.gap }]}>
+      style={[styles.bar, { bottom }, arrival]}>
       <SlidingTabs current={current} onOpen={open} />
       <PressScale
         accessibilityRole="tab"
@@ -49,7 +59,7 @@ export function TabBar() {
         style={[styles.circle, surface]}>
         <TabIcon tab={searchTab} size={30} />
       </PressScale>
-    </View>
+    </Animated.View>
   );
 }
 

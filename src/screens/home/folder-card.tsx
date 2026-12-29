@@ -19,7 +19,9 @@ import {
 } from '@/theme';
 import { countLabel } from '@/utils/format';
 
+import { ArrivingFront, SplashBack } from './arriving-folder';
 import { FRONT_TOP, NAME_TOP } from './folder-geometry';
+import type { Arrival } from './use-arrival';
 
 /** On a whole pixel, so an open folder lines up with its own screen exactly. */
 export const CARD_MARGIN = PixelRatio.roundToNearestPixel(space.md);
@@ -44,6 +46,8 @@ type Props = {
   visible: number;
   /** How far the folder that is opening behind this one pushes it down. */
   push?: SharedValue<number>;
+  /** While the app opens, how the folder gets to its place. */
+  arrival?: Arrival;
   /** Draws the folder growing out of its card. It is there from the first touch, ready to move. */
   renderOpen: (detail: string, detailTop: number) => ReactNode;
   isOpen: boolean;
@@ -58,6 +62,7 @@ export function FolderCard({
   height,
   visible,
   push,
+  arrival,
   renderOpen,
   isOpen,
   onPress,
@@ -67,7 +72,22 @@ export function FolderCard({
   const { front, back } = folderColors[folder.color];
   const [pressed, setPressed] = useState(false);
   const { width: screenWidth, fontScale } = useWindowDimensions();
-  const pushed = useAnimatedStyle(() => ({ transform: [{ translateY: push ? push.get() : 0 }] }));
+  /** Set when this is the folder that was on the splash screen. */
+  const splash = index === 0 ? arrival?.frame : undefined;
+  const moved = useAnimatedStyle(() => {
+    const { x, y, scale } = splash?.get() ?? { x: 0, y: push?.get() ?? 0, scale: 1 };
+    return {
+      transform: [
+        { translateX: x },
+        { translateY: arrival && !splash ? arrival.left(index) : y },
+        { scale },
+      ],
+    };
+  });
+  const raised = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - (splash?.get().raised ?? 1)) * FRONT_TOP }],
+  }));
+  const words = useAnimatedStyle(() => ({ opacity: splash?.get().labelled ?? 1 }));
   const detail = latest[0] ? `Newest: ${latest[0].name}` : 'Nothing here yet';
   const detailTop = 31 * textScale(fontScale);
 
@@ -80,7 +100,7 @@ export function FolderCard({
     position < 0.35 ? [width - 154, width - 82] : position > 0.65 ? [24, 112] : [18, width - 104];
 
   return (
-    <Animated.View style={[styles.card, { top, height }, pushed]}>
+    <Animated.View style={[styles.card, { top, height }, moved]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${folder.name}, ${countLabel(count, 'file')}`}
@@ -97,59 +117,68 @@ export function FolderCard({
         // Screen readers tap the middle of this, so it leaves out the part other folders cover.
         style={{ height: visible }}>
         <View style={{ height }}>
-          {/* Only the part behind the front lifts when pressed. The front stays where it is, or a
-              folder would start opening from a different place after a short or a long press. */}
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                transform: [{ translateY: pressed && !isOpen ? -6 : 0 }],
-                transitionProperty: 'transform',
-                transitionDuration: motion.press,
-                transitionTimingFunction: pressCurve,
-              },
-            ]}>
-            <View style={[styles.tab, { left: tabLeft }]}>
-              <Svg width={TAB_WIDTH} height={TAB_HEIGHT} style={StyleSheet.absoluteFill}>
-                <Path
-                  fill={back}
-                  d="M0 24C7 24 12 19 12 12C12 5 18 0 26 0H116C124 0 130 5 130 12C130 19 135 24 142 24V50H0Z"
+          {splash && <SplashBack frame={splash} width={width} />}
+          <Animated.View style={[StyleSheet.absoluteFill, raised]}>
+            {/* Only the part behind the front lifts when pressed. The front stays where it is, or a
+                folder would start opening from a different place after a short or a long press. */}
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  transform: [{ translateY: pressed && !isOpen ? -6 : 0 }],
+                  transitionProperty: 'transform',
+                  transitionDuration: motion.press,
+                  transitionTimingFunction: pressCurve,
+                },
+              ]}>
+              <View style={[styles.tab, { left: tabLeft }]}>
+                <Svg width={TAB_WIDTH} height={TAB_HEIGHT} style={StyleSheet.absoluteFill}>
+                  <Path
+                    fill={back}
+                    d="M0 24C7 24 12 19 12 12C12 5 18 0 26 0H116C124 0 130 5 130 12C130 19 135 24 142 24V50H0Z"
+                  />
+                </Svg>
+                <AppText
+                  variant="label"
+                  tone="onFolder"
+                  maxFontSizeMultiplier={MAX_COUNT_SCALE}
+                  // Sits right on top of the folder's back, so larger text grows upwards.
+                  style={[styles.count, { marginTop: BACK_TOP - type.label.lineHeight * countScale }]}>
+                  {countLabel(count, 'file')}
+                </AppText>
+              </View>
+              <View style={[styles.back, { backgroundColor: back }]} />
+              {latest.map((document, at) => (
+                <PagePreview
+                  key={document.id}
+                  uri={document.page && fileUri(document.page)}
+                  style={[
+                    styles.page,
+                    at === 0 ? styles.firstPage : styles.secondPage,
+                    { left: pageLefts[at] },
+                  ]}
                 />
-              </Svg>
-              <AppText
-                variant="label"
-                tone="onFolder"
-                maxFontSizeMultiplier={MAX_COUNT_SCALE}
-                // Sits right on top of the folder's back, so larger text grows upwards.
-                style={[styles.count, { marginTop: BACK_TOP - type.label.lineHeight * countScale }]}>
-                {countLabel(count, 'file')}
+              ))}
+            </Animated.View>
+          </Animated.View>
+          {splash ? (
+            <ArrivingFront frame={splash} color={front} />
+          ) : (
+            <View style={[styles.front, { backgroundColor: front }]} />
+          )}
+          <Animated.View style={[StyleSheet.absoluteFill, words]}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={MAX_TEXT_SCALE}
+              style={[styles.name, { maxWidth: width - space.xl * 2 }]}>
+              {folder.name}
+            </Text>
+            <View style={[styles.detail, { marginTop: NAME_TOP + detailTop }]}>
+              <AppText variant="meta" tone="onFolder" numberOfLines={1} maxFontSizeMultiplier={MAX_TEXT_SCALE}>
+                {detail}
               </AppText>
             </View>
-            <View style={[styles.back, { backgroundColor: back }]} />
-            {latest.map((document, at) => (
-              <PagePreview
-                key={document.id}
-                uri={document.page && fileUri(document.page)}
-                style={[
-                  styles.page,
-                  at === 0 ? styles.firstPage : styles.secondPage,
-                  { left: pageLefts[at] },
-                ]}
-              />
-            ))}
           </Animated.View>
-          <View style={[styles.front, { backgroundColor: front }]} />
-          <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={MAX_TEXT_SCALE}
-            style={[styles.name, { maxWidth: width - space.xl * 2 }]}>
-            {folder.name}
-          </Text>
-          <View style={[styles.detail, { marginTop: NAME_TOP + detailTop }]}>
-            <AppText variant="meta" tone="onFolder" numberOfLines={1} maxFontSizeMultiplier={MAX_TEXT_SCALE}>
-              {detail}
-            </AppText>
-          </View>
         </View>
       </Pressable>
       {(pressed || isOpen) && renderOpen(detail, detailTop)}
@@ -158,7 +187,12 @@ export function FolderCard({
 }
 
 const styles = StyleSheet.create({
-  card: { position: 'absolute', left: CARD_MARGIN, right: CARD_MARGIN },
+  card: {
+    position: 'absolute',
+    left: CARD_MARGIN,
+    right: CARD_MARGIN,
+    transformOrigin: 'left top',
+  },
   tab: { position: 'absolute', top: 0, width: TAB_WIDTH, height: TAB_HEIGHT },
   count: { textAlign: 'center' },
   back: {
@@ -166,8 +200,9 @@ const styles = StyleSheet.create({
     top: BACK_TOP,
     left: 0,
     right: 0,
-    // Stops above the front's bottom corners, or its darker edge would show around them.
-    bottom: radius.folder,
+    // Stops well above the front's bottom corners, or its darker edge would show around them. It
+    // also has to stay behind the front when it waits further down, as the app opens.
+    bottom: radius.folder + FRONT_TOP,
     borderRadius: radius.folder,
     borderCurve: 'continuous',
   },

@@ -17,6 +17,7 @@ import { countLabel } from '@/utils/format';
 
 import { FolderCard, textScale } from './folder-card';
 import { OpeningFolder } from './opening-folder';
+import { useArrival } from './use-arrival';
 import { useFolderOpening } from './use-folder-opening';
 
 /** How much of each folder shows above the one in front of it. */
@@ -49,17 +50,18 @@ export function Home() {
     visible,
     scrollY,
   });
+  const { arrival, header, onListPlaced } = useArrival({ listTop: opening.listTop, step, height });
 
   return (
     <View collapsable={false} style={[styles.screen, { backgroundColor: colors.ground }]}>
       <Animated.ScrollView
         ref={scroll}
-        // The folder grows from where its card is, so the card has to stay there.
-        pointerEvents={opening.opening ? 'none' : 'auto'}
+        // The folder grows from where its card is, so the card has to be there and stay there.
+        pointerEvents={opening.opening || arrival ? 'none' : 'auto'}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: tabBar.listEnd }}>
-        <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
+        <Animated.View style={[styles.header, { paddingTop: insets.top + space.md }, header]}>
           <View style={styles.titles}>
             <AppText variant="screenTitle" accessibilityRole="header" maxFontSizeMultiplier={1.4}>
               Klame
@@ -77,7 +79,7 @@ export function Home() {
             onPress={() => setEditor({ open: true })}
           />
           <RoundButton icon="add" label="Add files" onPress={addFiles} />
-        </View>
+        </Animated.View>
         {summaries.length === 0 ? (
           <EmptyState
             title="No folders"
@@ -86,7 +88,10 @@ export function Home() {
           />
         ) : (
           <View
-            onLayout={opening.onListLayout}
+            onLayout={(event) => {
+              opening.onListLayout(event);
+              onListPlaced();
+            }}
             style={{ height: (summaries.length - 1) * step + height }}>
             {summaries.map((summary, index) => (
               <FolderCard
@@ -99,6 +104,7 @@ export function Home() {
                 push={
                   opening.openIndex >= 0 && index > opening.openIndex ? opening.push : undefined
                 }
+                arrival={arrival}
                 isOpen={opening.openIndex === index}
                 renderOpen={(detail, detailTop) => (
                   <OpeningFolder
@@ -116,7 +122,10 @@ export function Home() {
                     }
                   />
                 )}
-                onPress={opening.openFolder}
+                onPress={(id) => {
+                  // On Android taps get through to the cards while they are still on their way.
+                  if (!arrival) opening.openFolder(id);
+                }}
                 onLongPress={(id) => setEditor({ open: true, id })}
               />
             ))}
