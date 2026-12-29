@@ -1,34 +1,29 @@
-import { StyleSheet, View, useWindowDimensions, Pressable } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { AppText } from '@/components/app-text';
-import { FolderListPreview } from '@/components/folder-list-preview';
 import { PagePreview } from '@/components/page-image';
-import { useSharedTag } from '@/components/shared-screen';
 import { fileUri } from '@/files/vault-files';
 import type { FolderSummary } from '@/store/selectors';
 import {
-  crossfadeTransition,
   folderColors,
   folderInk,
   motion,
-  pageCurve,
-  pageTransition,
   pressCurve,
   radius,
   space,
   type,
-  useColors,
 } from '@/theme';
 import { countLabel } from '@/utils/format';
 
+import { FRONT_TOP, NAME_TOP } from './folder-geometry';
+
+/** On a whole pixel, so an open folder lines up with its own screen exactly. */
+export const CARD_MARGIN = PixelRatio.roundToNearestPixel(space.md);
 const TAB_WIDTH = 142;
 const TAB_HEIGHT = 50;
-/** Where the front panel starts, below the tab and the top of the pages. */
-const FRONT_TOP = 44;
-const NAME_TOP = FRONT_TOP + 14;
 const MAX_TEXT_SCALE = 1.4;
 /** Where the back of the folder starts, covering the lower part of its tab. */
 const BACK_TOP = 24;
@@ -46,10 +41,11 @@ type Props = {
   height: number;
   /** How much of the folder shows above the one in front of it. */
   visible: number;
-  /** Slides out of the way while a folder behind it opens. */
-  away: boolean;
-  /** This folder is the one opening. */
-  opening: boolean;
+  /** How far the folder that is opening behind this one pushes it down. */
+  push?: SharedValue<number>;
+  /** Draws the folder growing out of its card. It is there from the first touch, ready to move. */
+  renderOpen: (detail: string, detailTop: number) => ReactNode;
+  isOpen: boolean;
   onPress: (id: string) => void;
   onLongPress: (id: string) => void;
 };
@@ -60,23 +56,22 @@ export function FolderCard({
   top,
   height,
   visible,
-  away,
-  opening,
+  push,
+  renderOpen,
+  isOpen,
   onPress,
   onLongPress,
 }: Props) {
-  const colors = useColors();
   const { folder, count, latest } = summary;
   const { front, back } = folderColors[folder.color];
   const [pressed, setPressed] = useState(false);
-  const { width: screenWidth, height: screenHeight, fontScale } = useWindowDimensions();
-  const frontTag = useSharedTag('folder-front', folder.id);
-  const nameTag = useSharedTag('folder-name', folder.id);
-  const panelTag = useSharedTag('folder-panel', folder.id);
-  const detailTag = useSharedTag('folder-detail', folder.id);
+  const { width: screenWidth, fontScale } = useWindowDimensions();
+  const pushed = useAnimatedStyle(() => ({ transform: [{ translateY: push ? push.get() : 0 }] }));
+  const detail = latest[0] ? `Newest: ${latest[0].name}` : 'Nothing here yet';
+  const detailTop = 31 * textScale(fontScale);
 
   const countScale = Math.min(Math.max(fontScale, 1), MAX_COUNT_SCALE);
-  const width = screenWidth - space.md * 2;
+  const width = screenWidth - CARD_MARGIN * 2;
   const position = TAB_POSITIONS[index % TAB_POSITIONS.length];
   const tabLeft = 18 + position * (width - TAB_WIDTH - 36);
   // Pages peek out on the sides the tab leaves free.
@@ -84,18 +79,7 @@ export function FolderCard({
     position < 0.35 ? [width - 154, width - 82] : position > 0.65 ? [24, 112] : [18, width - 104];
 
   return (
-    <Animated.View
-      style={[
-        styles.card,
-        {
-          top,
-          height,
-          transform: [{ translateY: away ? screenHeight : 0 }],
-          transitionProperty: 'transform',
-          transitionDuration: motion.page,
-          transitionTimingFunction: pageCurve,
-        },
-      ]}>
+    <Animated.View style={[styles.card, { top, height }, pushed]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${folder.name}, ${countLabel(count, 'file')}`}
@@ -109,13 +93,13 @@ export function FolderCard({
         // Screen readers tap the middle of this, so it leaves out the part other folders cover.
         style={{ height: visible }}>
         <View style={{ height }}>
-          {/* Only the part behind the front lifts when pressed. The shared views stay where they are,
-              or a folder would start opening from a different place after a short or a long press. */}
+          {/* Only the part behind the front lifts when pressed. The front stays where it is, or a
+              folder would start opening from a different place after a short or a long press. */}
           <Animated.View
             style={[
               StyleSheet.absoluteFill,
               {
-                transform: [{ translateY: pressed && !opening ? -6 : 0 }],
+                transform: [{ translateY: pressed && !isOpen ? -6 : 0 }],
                 transitionProperty: 'transform',
                 transitionDuration: motion.press,
                 transitionTimingFunction: pressCurve,
@@ -150,46 +134,27 @@ export function FolderCard({
               />
             ))}
           </Animated.View>
-          {/* Only the visible strip moves, or it would cover the folders in front on its way back. */}
-          <View style={[styles.front, styles.wholeFront, { backgroundColor: front }]} />
-          <Animated.View
-            sharedTransitionTag={frontTag}
-            sharedTransitionStyle={pageTransition}
-            style={[styles.front, { height: visible - FRONT_TOP, backgroundColor: front }]}
-          />
-          {/* The folder's list grows out of this line, with its first files already on it. */}
-          <Animated.View
-            sharedTransitionTag={panelTag}
-            sharedTransitionStyle={pageTransition}
-            style={[styles.panel, { top: visible - 1, backgroundColor: colors.panel }]}>
-            {(pressed || opening) && <FolderListPreview id={folder.id} />}
-          </Animated.View>
-          {/* Hides that line while the folder is closed. */}
-          <View style={[styles.line, { top: visible - 1, backgroundColor: front }]} />
-          <Animated.Text
-            sharedTransitionTag={nameTag}
-            sharedTransitionStyle={pageTransition}
+          <View style={[styles.front, { backgroundColor: front }]} />
+          <Text
             numberOfLines={1}
             maxFontSizeMultiplier={MAX_TEXT_SCALE}
             style={[styles.name, { maxWidth: width - space.xl * 2 }]}>
             {folder.name}
-          </Animated.Text>
-          <Animated.View
-            sharedTransitionTag={detailTag}
-            sharedTransitionStyle={crossfadeTransition}
-            style={[styles.detail, { marginTop: NAME_TOP + 31 * textScale(fontScale) }]}>
+          </Text>
+          <View style={[styles.detail, { marginTop: NAME_TOP + detailTop }]}>
             <AppText variant="meta" tone="onFolder" numberOfLines={1} maxFontSizeMultiplier={MAX_TEXT_SCALE}>
-              {latest[0] ? `Newest: ${latest[0].name}` : 'Nothing here yet'}
+              {detail}
             </AppText>
-          </Animated.View>
+          </View>
         </View>
       </Pressable>
+      {(pressed || isOpen) && renderOpen(detail, detailTop)}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { position: 'absolute', left: space.md, right: space.md },
+  card: { position: 'absolute', left: CARD_MARGIN, right: CARD_MARGIN },
   tab: { position: 'absolute', top: 0, width: TAB_WIDTH, height: TAB_HEIGHT },
   count: { textAlign: 'center' },
   back: {
@@ -210,25 +175,9 @@ const styles = StyleSheet.create({
     top: FRONT_TOP,
     left: 0,
     right: 0,
-    borderTopLeftRadius: radius.folder,
-    borderTopRightRadius: radius.folder,
-    borderCurve: 'continuous',
-  },
-  wholeFront: {
     bottom: 0,
-    borderBottomLeftRadius: radius.folder,
-    borderBottomRightRadius: radius.folder,
-  },
-  line: { position: 'absolute', left: 0, right: 0, height: 1 },
-  panel: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 1,
-    borderTopLeftRadius: radius.panel,
-    borderTopRightRadius: radius.panel,
+    borderRadius: radius.folder,
     borderCurve: 'continuous',
-    overflow: 'hidden',
   },
   name: {
     ...type.folderName,

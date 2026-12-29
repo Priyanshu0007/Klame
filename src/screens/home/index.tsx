@@ -1,6 +1,6 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -16,6 +16,8 @@ import { radius, space, useColors } from '@/theme';
 import { countLabel } from '@/utils/format';
 
 import { FolderCard, textScale } from './folder-card';
+import { OpeningFolder } from './opening-folder';
+import { useFolderOpening } from './use-folder-opening';
 
 /** How much of each folder shows above the one in front of it. */
 const FOLDER_STEP = 117;
@@ -23,31 +25,37 @@ const FOLDER_HEIGHT = 200;
 
 export function Home() {
   const colors = useColors();
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const tabBar = useTabBar();
   const { fontScale } = useWindowDimensions();
   const summaries = useAppSelector(selectFolderSummaries);
   const { addFiles, sheets } = useAddFiles();
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [editor, setEditor] = useState<{ open: boolean; id?: string }>({ open: false });
-
-  // Folders that slid away come back when this screen does.
-  useFocusEffect(useCallback(() => setOpenIndex(null), []));
-
-  const openFolder = (id: string) => {
-    setOpenIndex(summaries.findIndex((s) => s.folder.id === id));
-    router.navigate({ pathname: '/(home)/folder/[id]', params: { id } });
-  };
 
   const files = summaries.reduce((sum, s) => sum + s.count, 0);
   const textRoom = (textScale(fontScale) - 1) * 48;
   const step = FOLDER_STEP + textRoom;
   const height = FOLDER_HEIGHT + textRoom;
+  // The front folder shows down to where its bottom corners start to curve.
+  const visible = (index: number) =>
+    index === summaries.length - 1 ? height - radius.folder : step;
+
+  const scroll = useAnimatedRef<Animated.ScrollView>();
+  const scrollY = useScrollOffset(scroll);
+  const opening = useFolderOpening({
+    ids: summaries.map((s) => s.folder.id),
+    step,
+    height,
+    visible,
+    scrollY,
+  });
 
   return (
     <View collapsable={false} style={[styles.screen, { backgroundColor: colors.ground }]}>
-      <ScrollView
+      <Animated.ScrollView
+        ref={scroll}
+        // The folder grows from where its card is, so the card has to stay there.
+        pointerEvents={opening.opening ? 'none' : 'auto'}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: tabBar.listEnd }}>
@@ -77,7 +85,9 @@ export function Home() {
             action={{ title: 'New folder', onPress: () => setEditor({ open: true }) }}
           />
         ) : (
-          <View style={{ height: (summaries.length - 1) * step + height }}>
+          <View
+            onLayout={opening.onListLayout}
+            style={{ height: (summaries.length - 1) * step + height }}>
             {summaries.map((summary, index) => (
               <FolderCard
                 key={summary.folder.id}
@@ -85,18 +95,35 @@ export function Home() {
                 index={index}
                 top={index * step}
                 height={height}
-                // The front folder shows down to where its bottom corners start to curve.
-                visible={index === summaries.length - 1 ? height - radius.folder : step}
-                away={openIndex !== null && index > openIndex}
-                opening={openIndex === index}
-                onPress={openFolder}
+                visible={visible(index)}
+                push={
+                  opening.openIndex >= 0 && index > opening.openIndex ? opening.push : undefined
+                }
+                isOpen={opening.openIndex === index}
+                renderOpen={(detail, detailTop) => (
+                  <OpeningFolder
+                    summary={summary}
+                    detail={detail}
+                    detailTop={detailTop}
+                    isOpen={opening.openIndex === index}
+                    open={opening.open}
+                    cardTop={opening.cardTop}
+                    frame={opening.frame}
+                    place={opening.place}
+                    opening={opening.opening && opening.openIndex === index}
+                    onHeaderHeight={(measured) =>
+                      opening.setHeaderHeight(summary.folder.id, measured)
+                    }
+                  />
+                )}
+                onPress={opening.openFolder}
                 onLongPress={(id) => setEditor({ open: true, id })}
               />
             ))}
           </View>
         )}
-      </ScrollView>
-      <StatusBarFade />
+      </Animated.ScrollView>
+      <StatusBarFade style={opening.statusBarFade} />
       {sheets}
       <FolderEditor
         open={editor.open}

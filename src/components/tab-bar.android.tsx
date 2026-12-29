@@ -1,29 +1,25 @@
 import { useNavigation } from 'expo-router';
 import { StackActions } from 'expo-router/react-navigation';
-import { StyleSheet } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { floatingBar, holdTransition, radius, space } from '@/theme';
+import { floatingBar, radius, space } from '@/theme';
 import { openSearch } from '@/utils/open-search';
 
 import { searchTab, TabIcon, useFloatingSurface } from './floating-tabs';
 import { PressScale } from './press-scale';
-import { useSharedTag, useTab } from './shared-screen';
+import { useTab } from './shared-screen';
 import { SlidingTabs } from './sliding-tabs';
 
 /**
  * The floating tab bar, laid out like the one iOS draws: the tabs in a pill, and Search in a circle
  * of its own. Android's own bar can only be a full-width strip, so it stays hidden and each screen
- * draws this one, except Search, which has its field there. It is a shared view because a folder
- * opens in a layer above every screen: sharing puts the bar in that layer too, so it stays still
- * and in front.
+ * draws this one, except Search, which has its field there.
  */
 export function TabBar() {
   const surface = useFloatingSurface();
   const insets = useSafeAreaInsets();
   const current = useTab();
-  const tag = useSharedTag('tab-bar', 'bar');
   const navigation = useNavigation();
 
   if (current === searchTab.name) return null;
@@ -36,9 +32,7 @@ export function TabBar() {
   };
 
   return (
-    <Animated.View
-      sharedTransitionTag={tag}
-      sharedTransitionStyle={holdTransition}
+    <View
       accessibilityRole="tablist"
       // The gap between the two parts belongs to the screen behind.
       pointerEvents="box-none"
@@ -55,7 +49,7 @@ export function TabBar() {
         style={[styles.circle, surface]}>
         <TabIcon tab={searchTab} size={30} />
       </PressScale>
-    </Animated.View>
+    </View>
   );
 }
 

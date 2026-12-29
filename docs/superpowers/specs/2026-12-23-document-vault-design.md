@@ -69,11 +69,12 @@ Sorts: newest first (default), oldest first, name A to Z, largest first. A folde
 
 | From | To | Shared |
 |---|---|---|
-| Folder in the drawer | Folder screen | front panel, name, line under the name, list panel |
 | File row or large page (folder, Recent, Search) | Document | page image |
 | Document | Reading view | the page being looked at |
 
-While a folder opens, the folders in front of it slide down out of view, and slide back on return. The list panel carries the folder's first files with it, so it never moves empty. Pressing a folder lifts only its back, because a shared view that has moved would start from the wrong place. The tab bar floats over the content and stays still while folders move. iOS uses its own glass bar. Android's system bar cannot float, so the app draws a floating bar there with the iOS layout (Home, Recent and Settings in a pill, Search in its own circle), as a shared view that waits in place above the others. On iOS shared views move above the system bar, so an opening folder keeps clear of it until it lands. The folder name keeps one font size on both ends, because font size does not animate. No transition involves a native header, a tab switch or a sheet. Reduced motion replaces movement with a fade.
+A folder is not a shared element. Those wait until the next screen is there, and the folder has to move as soon as it is tapped. Instead its card grows on Home until it looks exactly like the folder's screen, and that screen then takes its place without an animation. One value from 0 (card) to 1 (whole screen) drives everything that moves: the folder, its name, its list, and the folders in front that it pushes down. It is a spring without a bounce, so Back halfway through turns the folder around. Only transforms and opacity change. The folder's screen is built out of sight during the last few points of the movement, and shown once its list has drawn. On return Home gets the place the list was scrolled to, so the folder closes showing the same files.
+
+Pressing a folder lifts only its back, so it always opens from the same place. The tab bar floats over the content and stays still while folders move. iOS uses its own glass bar. Android's system bar cannot float, so the app draws a floating bar there with the iOS layout (Home, Recent and Settings in a pill, Search in its own circle). The folder name keeps one font size on both ends, because font size does not animate. No transition involves a native header, a tab switch or a sheet. Reduced motion replaces movement with a fade.
 
 On iOS, a swipe from the screen's left edge goes back with the same movement as the Back button. It does not follow the finger: on screens with their own animation, the stack reports a swipe's progress as 0 and then 1, which makes the folder jump. The stack's own swipes are off. Rows and pages leave the edge to this swipe.
 
