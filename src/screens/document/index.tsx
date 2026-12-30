@@ -141,7 +141,7 @@ function DocumentContents({ document }: { document: VaultDocument }) {
 
   return (
     <EdgeSwipe over={paging} onBack={goBack}>
-      <View style={[styles.screen, { backgroundColor: ground }]}>
+      <View testID="document-screen" style={[styles.screen, { backgroundColor: ground }]}>
         {hasFile ? (
           <>
             <Animated.View entering={appear} pointerEvents="none" style={styles.behind}>

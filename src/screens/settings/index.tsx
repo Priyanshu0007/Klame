@@ -35,7 +35,7 @@ export function Settings() {
   const [sorting, setSorting] = useState(false);
 
   return (
-    <View collapsable={false} style={[styles.screen, { backgroundColor: colors.ground }]}>
+    <View testID="settings-screen" collapsable={false} style={[styles.screen, { backgroundColor: colors.ground }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[

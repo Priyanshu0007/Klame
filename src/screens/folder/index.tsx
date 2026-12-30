@@ -83,7 +83,7 @@ function FolderContents({ folder }: { folder: Folder }) {
 
   return (
     <EdgeSwipe onBack={goBack}>
-      <View style={[styles.screen, { backgroundColor: folderColors[folder.color].front }]}>
+      <View testID="folder-screen" style={[styles.screen, { backgroundColor: folderColors[folder.color].front }]}>
         {/* The header keeps its light folder colour in dark mode. */}
         {focused && <StatusBar style="dark" />}
         <FolderHeader

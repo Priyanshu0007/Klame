@@ -1,0 +1,9 @@
+# Starts the app as if it was just installed.
+appId: com.anonymous.Klame
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 30000
