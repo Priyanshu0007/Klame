@@ -1,0 +1,14 @@
+appId: com.anonymous.Klame
+name: A paper is still there after a restart, and opens
+---
+- runFlow: ../steps/open-fresh.yaml
+- runFlow: ../steps/add-paper.yaml
+- runFlow: ../steps/restart.yaml
+- assertVisible: Invoices, 1 file
+- runFlow:
+    file: ../steps/open-folder.yaml
+    env:
+      FOLDER: Invoices
+- runFlow: ../steps/open-paper.yaml
+# Only a paper whose file is there can be shared.
+- assertVisible: Share

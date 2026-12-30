@@ -7,7 +7,8 @@ import { Button } from '@/components/button';
 import { Sheet } from '@/components/sheet';
 import { SheetRow } from '@/components/sheet-row';
 import { importDocuments, type PickedFile } from '@/files/import-documents';
-import { pickFiles, previewPicked } from '@/files/pick-files';
+import { openPicker } from '@/files/open-picker';
+import { previewPicked } from '@/files/preview-picked';
 import { clearTemporaryCopies, importDeps } from '@/files/vault-files';
 import { haptics } from '@/haptics';
 import { useAppDispatch, useAppStore } from '@/store';
@@ -62,7 +63,7 @@ export function useAddFiles({ into, onAdded }: Options = {}) {
     setStep('closed');
     let files: PickedFile[];
     try {
-      files = await pickFiles();
+      files = await openPicker();
     } catch (error) {
       // A second tap while the picker is opening needs no message.
       if ((error as { code?: string }).code !== 'ERR_PICKING_IN_PROGRESS') {

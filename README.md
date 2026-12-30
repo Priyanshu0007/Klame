@@ -28,6 +28,7 @@
 - [Project Structure](#-project-structure)
 - [Screens](#-screens)
 - [Getting Started](#-getting-started)
+- [Tests](#-tests)
 - [Set Up Sync](#-set-up-sync)
 - [Design System](#-design-system)
 - [Data and Privacy](#-data-and-privacy)
@@ -199,11 +200,14 @@ Klame/
 │   ├── haptics/          # What the app says through touch
 │   ├── hooks/
 │   └── utils/
+├── tests/                # Integration tests, and what they share
+├── .maestro/             # End-to-end tests
+├── scripts/              # Building and running the end-to-end tests
 ├── assets/               # Icons and the Archivo typeface
 └── docs/superpowers/     # The design of each part, and the reasons behind it
 ```
 
-Tests sit next to the code they cover.
+Unit tests sit next to the code they cover.
 
 ---
 
@@ -257,7 +261,7 @@ The iOS simulator has no camera. The Android emulator has one: set the back came
 | `npm start` | Start the development server |
 | `npm run ios` | Build and run on iOS |
 | `npm run android` | Build and run on Android |
-| `npm test` | Run the tests |
+| `npm test` | Run the unit and integration tests |
 | `npm run typecheck` | Run the TypeScript compiler |
 | `npx expo-doctor` | Check the project's packages and config |
 
@@ -272,6 +276,45 @@ After changing the `*.nitro.ts` file in `modules/page-scanner`, run `npm run spe
 After changing a plugin or its settings in `app.json`, run `npx expo prebuild` to make the native folders again.
 
 `react-native-reanimated` and `react-native-worklets` are pinned to newer releases than Expo suggests, because the shared element transitions were built and tested on those. That is why they are listed under `expo.install.exclude` in `package.json`.
+
+---
+
+## 🧪 Tests
+
+| Kind | Where | What it is for |
+|------|-------|----------------|
+| Unit (Jest) | Next to the code | The rules: saving, sorting, merging, writing PDFs, sync |
+| Integration (Jest, React Native Testing Library) | `tests/integration` | The whole app in memory, used by its labels. Only native packages are replaced |
+| End to end (Maestro) | `.maestro` | A release build on a real simulator or emulator: restarts, stored files, quick taps |
+
+```bash
+npm test                    # unit and integration
+npm run test:unit           # only the unit tests
+npm run test:integration    # only the integration tests, for both platforms
+npm run test:watch          # again after each change
+npm run test:coverage       # fails when too little is covered
+```
+
+### End to end
+
+These run on your computer only. Install Maestro, which needs Java 17 or newer, and make a simulator for it:
+
+```bash
+curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION=2.14.0 bash
+xcrun simctl create "Klame e2e" "iPhone 17"
+```
+
+For Android, make an emulator with the name `Klame_test` in Android Studio's Device Manager. The test builds are for ARM only, so they need a Mac with Apple silicon.
+
+**Each test deletes Klame's data on that simulator or emulator.** Do not keep papers there.
+
+```bash
+npm run e2e:build:ios       # or e2e:build:android, again after each change to the app
+npm run e2e:test:ios        # or e2e:test:android
+scripts/e2e-test.sh ios .maestro/flows/paper-is-kept.yaml    # only one
+```
+
+The builds go to `build/e2e`, the results and screenshots to `build/e2e/results`. In these builds the file picker is replaced by one that always gives the same sample paper (`src/files/open-picker.e2e.ts`). Normal builds do not contain it. The camera and real cloud storage are not covered.
 
 ---
 

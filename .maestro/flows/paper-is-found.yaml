@@ -1,0 +1,15 @@
+appId: com.anonymous.Klame
+name: A paper is found by a part of its name
+---
+- runFlow: ../steps/open-fresh.yaml
+- runFlow: ../steps/add-paper.yaml
+- tapOn: Search
+- extendedWaitUntil:
+    visible: Find any file
+    timeout: 10000
+- tapOn: File or folder name
+- inputText: sample
+- extendedWaitUntil:
+    visible: Sample invoice.*
+    timeout: 10000
+- assertNotVisible: Find any file

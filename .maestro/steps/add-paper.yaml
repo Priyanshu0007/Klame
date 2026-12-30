@@ -1,0 +1,14 @@
+# From Home, opens Invoices and adds the sample paper to it. Builds for these tests have that paper
+# in place of the file picker, see src/files/open-picker.e2e.ts.
+appId: com.anonymous.Klame
+---
+- runFlow:
+    file: open-folder.yaml
+    env:
+      FOLDER: Invoices
+- tapOn: Add files
+- waitForAnimationToEnd
+- tapOn: Choose files
+- extendedWaitUntil:
+    visible: Sample invoice.*
+    timeout: 15000

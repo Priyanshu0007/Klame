@@ -1,0 +1,22 @@
+appId: com.anonymous.Klame
+name: Home works again after a folder was tapped twice quickly
+---
+# The second tap has to come just as the folder lands. That moment is short and easy to miss, so
+# this tries three times. tap-folder.test.ts checks the rule itself.
+- repeat:
+    times: 3
+    commands:
+      - runFlow: ../steps/open-fresh.yaml
+      - tapOn:
+          text: Invoices, 0 files
+          repeat: 2
+          delay: 450
+      - extendedWaitUntil:
+          visible:
+            id: folder-screen
+          timeout: 10000
+      - runFlow: ../steps/close-folder.yaml
+- runFlow:
+    file: ../steps/open-folder.yaml
+    env:
+      FOLDER: Receipts

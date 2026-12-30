@@ -1,0 +1,14 @@
+appId: com.anonymous.Klame
+name: A new folder is still there after a restart
+---
+- runFlow: ../steps/open-fresh.yaml
+- tapOn: New folder
+- waitForAnimationToEnd
+- tapOn: Folder name
+- inputText: Taxes
+- tapOn: Create folder
+- extendedWaitUntil:
+    visible: Taxes, 0 files
+    timeout: 10000
+- runFlow: ../steps/restart.yaml
+- assertVisible: Taxes, 0 files

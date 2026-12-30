@@ -1,0 +1,8 @@
+appId: com.anonymous.Klame
+name: The app opens on Home with the starter folders
+---
+- runFlow: ../steps/open-fresh.yaml
+- assertVisible: Invoices, 0 files
+- assertVisible: Insurance, 0 files
+- assertVisible: Receipts, 0 files
+- assertVisible: Warranties, 0 files

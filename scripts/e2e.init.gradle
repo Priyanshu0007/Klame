@@ -1,0 +1,8 @@
+// Test builds have a fake file picker in their JavaScript, and Gradle does not notice that the
+// JavaScript was made with other settings. So their app is built in a folder of its own, where a
+// normal release never finds it.
+gradle.beforeProject { project ->
+  if (project.path == ':app') {
+    project.layout.buildDirectory.set(new File(project.projectDir, 'build-e2e'))
+  }
+}

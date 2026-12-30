@@ -1,18 +1,7 @@
-import { getDocumentAsync } from 'expo-document-picker';
 import { Directory, Paths } from 'expo-file-system';
 import PdfPages from 'pdf-pages';
 
 import type { PickedFile } from './import-documents';
-
-/** Opens the system file picker. Returns an empty list when nothing was chosen. */
-export async function pickFiles(): Promise<PickedFile[]> {
-  const result = await getDocumentAsync({
-    type: ['application/pdf', 'image/*'],
-    multiple: true,
-    copyToCacheDirectory: true,
-  });
-  return result.assets ?? [];
-}
 
 /** An image to show for a file that is not in the vault yet, or null when there is none. */
 export async function previewPicked(file: PickedFile): Promise<string | null> {

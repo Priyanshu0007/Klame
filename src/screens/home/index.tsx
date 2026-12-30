@@ -53,7 +53,7 @@ export function Home() {
   const { arrival, header, onListPlaced } = useArrival({ listTop: opening.listTop, step, height });
 
   return (
-    <View collapsable={false} style={[styles.screen, { backgroundColor: colors.ground }]}>
+    <View testID="home-screen" collapsable={false} style={[styles.screen, { backgroundColor: colors.ground }]}>
       <Animated.ScrollView
         ref={scroll}
         // The folder grows from where its card is, so the card has to be there and stay there.

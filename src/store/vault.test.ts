@@ -59,6 +59,19 @@ test('documents can be added, renamed, moved, opened and removed', () => {
   ]);
 });
 
+test.each([
+  folderEdited({ id: 'gone', name: 'Bike', color: 'lilac' }),
+  folderSortSet({ id: 'gone', sort: 'name' }),
+  folderRemoved({ id: 'gone' }),
+  documentRenamed({ id: 'gone', name: 'Bill' }),
+  documentMoved({ id: 'gone', folderId: 'a' }),
+  documentOpened({ id: 'gone', at: 42 }),
+  documentRemoved('gone'),
+])('$type changes nothing when another phone just deleted it', (action) => {
+  const before = stateWith([folder('a')], [doc('1')]);
+  expect(rootReducer(before, action).vault).toEqual(before.vault);
+});
+
 test('clearing brings back the seeded folders and keeps settings', () => {
   const before = stateWith([folder('a')], [doc('1')], { theme: 'dark' });
   const after = rootReducer(before, vaultCleared());

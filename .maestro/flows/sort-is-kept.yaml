@@ -1,0 +1,18 @@
+appId: com.anonymous.Klame
+name: The default sort is still chosen after a restart
+---
+- runFlow: ../steps/open-fresh.yaml
+- tapOn: Settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- tapOn: Default sort.*
+- waitForAnimationToEnd
+- tapOn: Name, A to Z
+- waitForAnimationToEnd
+- runFlow: ../steps/restart.yaml
+- tapOn: Settings
+- extendedWaitUntil:
+    visible: .*Name, A to Z.*
+    timeout: 10000

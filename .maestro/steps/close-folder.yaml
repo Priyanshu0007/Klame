@@ -1,0 +1,8 @@
+# Goes back from a folder to Home.
+appId: com.anonymous.Klame
+---
+- tapOn: Back
+- extendedWaitUntil:
+    notVisible:
+      id: folder-screen
+    timeout: 10000

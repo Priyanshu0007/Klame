@@ -1,0 +1,8 @@
+# From its folder, opens the sample paper.
+appId: com.anonymous.Klame
+---
+- tapOn: Sample invoice.*
+- extendedWaitUntil:
+    visible:
+      id: document-screen
+    timeout: 10000
