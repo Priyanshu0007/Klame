@@ -1,8 +1,12 @@
 import CloudAccess from 'cloud-access';
+import { Platform } from 'react-native';
 
-import { signIn } from './account';
+import { checkAccount, signIn } from './account';
 
-jest.mock('cloud-access', () => ({ __esModule: true, default: { askForDrive: jest.fn() } }));
+jest.mock('cloud-access', () => ({
+  __esModule: true,
+  default: { askForDrive: jest.fn(), getICloudAccount: jest.fn(), isICloudAccount: jest.fn() },
+}));
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 
 const answer = (status: number, body: unknown) =>
@@ -67,4 +71,36 @@ test.each<[string, typeof fetch]>([
   void signIn().catch(failed);
   await jest.advanceTimersByTimeAsync(15_000);
   expect(failed).toHaveBeenCalledWith(expect.objectContaining({ problem: 'offline' }));
+});
+
+test('on Android the account cannot have changed', async () => {
+  expect(await checkAccount('me@example.com')).toBe('same');
+});
+
+describe('on an iPhone', () => {
+  const getAccount = jest.mocked(CloudAccess.getICloudAccount);
+  const isAccount = jest.mocked(CloudAccess.isICloudAccount);
+
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    getAccount.mockResolvedValue('mine');
+    isAccount.mockImplementation(async (account) => account === 'mine');
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test('signing in takes the account of the phone', async () => {
+    expect(await signIn()).toBe('mine');
+  });
+
+  test('without an iCloud account, the person has to sign in first', async () => {
+    getAccount.mockResolvedValue(null);
+    isAccount.mockResolvedValue(false);
+    await expect(signIn()).rejects.toMatchObject({ problem: 'signIn' });
+    await expect(checkAccount('mine')).rejects.toMatchObject({ problem: 'signIn' });
+  });
+
+  test('another account on the phone is noticed', async () => {
+    expect(await checkAccount('mine')).toBe('same');
+    expect(await checkAccount('from before')).toBe('changed');
+  });
 });
