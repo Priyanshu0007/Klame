@@ -1,5 +1,4 @@
 const shared = {
-  preset: 'jest-expo',
   resolver: 'react-native-reanimated/jest/resolver',
   // Before the "@/*" path of tsconfig, which would look for assets in src.
   moduleNameMapper: { '^@/assets/(.*)$': '<rootDir>/assets/$1' },
@@ -13,11 +12,26 @@ const shared = {
 /** @type {import('jest').Config} */
 module.exports = {
   projects: [
-    { ...shared, displayName: 'unit', testMatch: ['<rootDir>/src/**/*.test.ts'] },
+    {
+      ...shared,
+      displayName: 'unit',
+      preset: 'jest-expo',
+      testMatch: ['<rootDir>/src/**/*.test.ts'],
+    },
     {
       ...shared,
       displayName: 'integration',
-      testMatch: ['<rootDir>/tests/integration/**/*.test.tsx'],
+      // As on an iPhone.
+      preset: 'jest-expo',
+      testMatch: ['<rootDir>/tests/integration/*.test.tsx'],
+      setupFilesAfterEnv: ['<rootDir>/tests/support/setup.tsx'],
+    },
+    {
+      ...shared,
+      displayName: 'integration-android',
+      // What Android draws itself, in the `.android.tsx` files.
+      preset: 'jest-expo/android',
+      testMatch: ['<rootDir>/tests/integration/android/*.test.tsx'],
       setupFilesAfterEnv: ['<rootDir>/tests/support/setup.tsx'],
     },
   ],
@@ -28,4 +42,6 @@ module.exports = {
     // Helpers of the tests, such as store/test-fixtures.ts.
     '!src/**/test-*.ts',
   ],
+  // What is left out is mostly gestures and animations, which need a real phone.
+  coverageThreshold: { global: { statements: 85, branches: 75, functions: 80, lines: 85 } },
 };

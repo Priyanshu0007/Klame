@@ -53,7 +53,7 @@ function setUpVault(documents: VaultDocument[], settings: SettingsState) {
  */
 export function currentTab() {
   const showing = screen.container.queryAll(
-    (element) => element.type === 'RNSTabsScreenIOS' && element.props.pointerEvents === 'box-none'
+    (element) => /^RNSTabsScreen/.test(element.type) && element.props.pointerEvents === 'box-none'
   );
   if (showing.length !== 1) throw new Error(`Expected one tab to be showing, but found ${showing.length}.`);
   return within(showing[0]);

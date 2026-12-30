@@ -1,6 +1,7 @@
 import '@testing-library/react-native/matchers';
 
 import type { ReactNode } from 'react';
+import { AppState, Image } from 'react-native';
 
 require('react-native-gesture-handler/jestSetup');
 require('@shopify/flash-list/jestSetup');
@@ -13,6 +14,8 @@ jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock
 jest.mock('react-native-reanimated/mock', () => ({
   ...jest.requireActual<object>('react-native-reanimated/mock'),
   useReducedMotion: () => true,
+  // It keeps the same one, as the real one does.
+  useAnimatedRef: () => require('react').useRef(null),
 }));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -24,6 +27,8 @@ jest.mock('@swmansion/react-native-bottom-sheet', () => {
       index ? <View>{children}</View> : null,
   };
 });
+
+jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));
 
 jest.mock('react-native-mmkv', () => {
   const saved = new Map<string, string>();
@@ -58,7 +63,10 @@ jest.mock('cloud-access', () => ({
   default: { getICloudAccount: jest.fn(), isICloudAccount: jest.fn(), getICloudUploads: jest.fn() },
 }));
 jest.mock('react-native-cloud-storage', () => require('./cloud-storage'));
+jest.mock('react-native-vision-camera', () => require('./camera').visionCamera);
+jest.mock('page-scanner', () => ({ pageScanner: require('./camera').pageScanner }));
 
-jest.mock('@/screens/scan', () => ({ ScanScreen: () => null }));
-jest.mock('@/screens/scan-review', () => ({ ScanReview: () => null }));
-jest.mock('@/screens/scan-edges', () => ({ ScanEdges: () => null }));
+// React Native's own mock leaves out whether the app is open, and the camera waits for that.
+AppState.currentState = 'active';
+// The mock of jest-expo only answers through a callback, so waiting for it would take forever.
+Object.assign(Image, { getSize: async () => ({ width: 1200, height: 1600 }) });

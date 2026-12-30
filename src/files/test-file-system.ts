@@ -1,3 +1,5 @@
+import { jpeg } from '@/scan/test-jpeg';
+
 /**
  * Stands in for expo-file-system in tests, with a disk that only exists in memory. Like the real one
  * it throws for a file that is not there, or that the system will not let go of.
@@ -25,7 +27,7 @@ abstract class Entry {
   readonly path: string;
   constructor(...parts: Part[]) {
     const path = parts.map((part) => (typeof part === 'string' ? part : part.path)).join('/');
-    this.path = path.replace(ROOT, '').replace(/\/+/g, '/').replace(/\/$/, '');
+    this.path = path.replace(ROOT, '').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
   }
   get name() {
     return Paths.basename(this.path);
@@ -47,6 +49,18 @@ export class File extends Entry {
   }
   write(text: string) {
     disk.files.set(this.path, text.length);
+  }
+  create() {
+    this.write('');
+  }
+  open() {
+    const add = async (bytes: Uint8Array) => void disk.files.set(this.path, this.size + bytes.length);
+    return { writeBytes: add, close: () => {} };
+  }
+  /** Every file is a picture to those who look inside. */
+  async bytes() {
+    if (!this.exists) throw new Error(`There is no file at ${this.path}`);
+    return jpeg(1200, 1600);
   }
   delete() {
     if (!this.exists) throw new Error(`There is no file at ${this.path}`);
@@ -93,6 +107,8 @@ export class Directory extends Entry {
     });
   }
 }
+
+export const FileMode = { WriteOnly: 'w' };
 
 export const Paths = {
   document: new Directory('app/Documents'),
