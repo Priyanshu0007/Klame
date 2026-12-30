@@ -1,0 +1,14 @@
+appId: com.anonymous.Klame
+name: Folders open and close one after the other
+---
+- runFlow: ../steps/open-fresh.yaml
+- runFlow:
+    file: ../steps/open-folder.yaml
+    env:
+      FOLDER: Invoices
+- runFlow: ../steps/close-folder.yaml
+- runFlow:
+    file: ../steps/open-folder.yaml
+    env:
+      FOLDER: Receipts
+- assertVisible: No files here yet

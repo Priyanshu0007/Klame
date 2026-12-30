@@ -1,0 +1,8 @@
+# Stops the app and starts it again with what it saved.
+appId: com.anonymous.Klame
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 30000

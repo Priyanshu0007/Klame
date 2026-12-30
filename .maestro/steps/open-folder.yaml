@@ -1,0 +1,8 @@
+# Opens the folder FOLDER, such as "Invoices", from Home.
+appId: com.anonymous.Klame
+---
+- tapOn: ${FOLDER + ', .*'}
+- extendedWaitUntil:
+    visible:
+      id: folder-screen
+    timeout: 10000

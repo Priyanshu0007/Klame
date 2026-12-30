@@ -1,0 +1,18 @@
+appId: com.anonymous.Klame
+name: A paper is gone after it is deleted
+---
+- runFlow: ../steps/open-fresh.yaml
+- runFlow: ../steps/add-paper.yaml
+- runFlow: ../steps/open-paper.yaml
+- tapOn: More
+- waitForAnimationToEnd
+- tapOn: Delete
+- extendedWaitUntil:
+    visible: .*cannot be undone.*
+    timeout: 10000
+- tapOn: Delete
+- extendedWaitUntil:
+    visible: No files here yet
+    timeout: 10000
+- runFlow: ../steps/restart.yaml
+- assertVisible: Invoices, 0 files

@@ -1,0 +1,17 @@
+appId: com.anonymous.Klame
+name: Home works again after a folder was tapped twice quickly
+---
+- runFlow: ../steps/open-fresh.yaml
+- tapOn:
+    text: Invoices, 0 files
+    repeat: 2
+    delay: 100
+- extendedWaitUntil:
+    visible:
+      id: folder-screen
+    timeout: 10000
+- runFlow: ../steps/close-folder.yaml
+- runFlow:
+    file: ../steps/open-folder.yaml
+    env:
+      FOLDER: Receipts
