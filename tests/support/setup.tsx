@@ -1,10 +1,13 @@
 import '@testing-library/react-native/matchers';
 
-import type { ReactNode } from 'react';
 import { AppState, Image } from 'react-native';
 
 require('react-native-gesture-handler/jestSetup');
 require('@shopify/flash-list/jestSetup');
+
+// The first test of a file also loads the whole app, which takes long on a computer that is busy or
+// has not run the tests before.
+jest.setTimeout(60_000);
 
 // Only what is native is replaced. Everything in src is real.
 
@@ -19,15 +22,7 @@ jest.mock('react-native-reanimated/mock', () => ({
 }));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
-jest.mock('@swmansion/react-native-bottom-sheet', () => {
-  const { View } = require('react-native');
-  return {
-    BottomSheetProvider: ({ children }: { children: ReactNode }) => children,
-    ModalBottomSheet: ({ index, children }: { index: number; children: ReactNode }) =>
-      index ? <View>{children}</View> : null,
-  };
-});
-
+jest.mock('@swmansion/react-native-bottom-sheet', () => require('./bottom-sheet'));
 jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));
 
 jest.mock('react-native-mmkv', () => {

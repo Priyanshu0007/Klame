@@ -304,7 +304,7 @@ curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION=2.14.0 bash
 xcrun simctl create "Klame e2e" "iPhone 17"
 ```
 
-On Android they use the emulator `Klame_test`. Set `E2E_AVD` to use another one.
+For Android, make an emulator with the name `Klame_test` in Android Studio's Device Manager. The test builds are for ARM only, so they need a Mac with Apple silicon.
 
 **Each test deletes Klame's data on that simulator or emulator.** Do not keep papers there.
 

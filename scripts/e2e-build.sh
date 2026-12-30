@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export E2E=1
+export KLAME_E2E=1
 out="$PWD/build/e2e"
 platform="${1:-}"
 

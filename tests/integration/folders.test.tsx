@@ -54,8 +54,9 @@ test('closing the editor keeps the folder as it was', async () => {
   await renderApp();
   await user.longPress(button('Invoices, 0 files'));
   await user.type(currentTab().getByLabelText('Folder name'), ' and bills');
-  await user.press(button('Invoices, 0 files'));
-  expect(currentTab().queryByRole('button', { name: /and bills/ })).toBeNull();
+  await user.press(button('Close'));
+  expect(currentTab().queryByLabelText('Folder name')).toBeNull();
+  expect(button('Invoices, 0 files')).toBeOnTheScreen();
 });
 
 test('deletes an empty folder without asking', async () => {

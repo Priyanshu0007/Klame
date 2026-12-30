@@ -15,7 +15,7 @@ const papers = [
   doc('Rent', { folderId: 'invoices', addedAt: 2, size: 3_000_000 }),
   doc('Gas', { folderId: 'receipts', addedAt: 1, size: 1_000_000 }),
 ];
-const goTo = (url: '/' | '/folder/invoices') => act(async () => router.navigate(url));
+const goTo = (url: '/' | '/settings' | '/folder/invoices') => act(async () => router.navigate(url));
 
 test('chooses how the app looks', async () => {
   const user = userEvent.setup();
@@ -105,8 +105,18 @@ describe('sync', () => {
     await user.press(radio('Manual'));
     expect(currentTab().getByText(/^Last synced today at/)).toBeOnTheScreen();
     expect(currentTab().getByText('On this phone and in iCloud once synced')).toBeOnTheScreen();
+
+    const before = inCloud.size;
+    await goTo('/');
+    await user.press(button('New folder'));
+    await user.type(currentTab().getByLabelText('Folder name'), 'Taxes');
+    await user.press(button('Create folder'));
+    await act(() => jest.advanceTimersByTimeAsync(60_000));
+    expect(inCloud.size).toBe(before);
+
+    await goTo('/settings');
     await user.press(button('Sync now'));
-    await waitFor(() => expect(currentTab().getByText(/^Last synced/)).toBeOnTheScreen());
+    await waitFor(() => expect(inCloud.size).toBe(before + 1));
   });
 
   test('turning it off keeps the papers here', async () => {
