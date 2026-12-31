@@ -3,6 +3,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { Versions } from '@/sync/versions';
 
 import type { Folder, FolderColor, SortKey, VaultDocument } from './types';
+import type { RemovedFolder } from './undo-slice';
 
 export type VaultState = { folders: Folder[]; documents: VaultDocument[] };
 
@@ -42,6 +43,20 @@ const vaultSlice = createSlice({
         state.documents = state.documents.filter((d) => d.folderId !== id);
       }
     },
+    /** Undoes `folderRemoved`, but nothing that was done to the folder or its papers since. */
+    folderRestored(state, { payload }: PayloadAction<RemovedFolder>) {
+      const { folder, index, documents, movedTo } = payload;
+      if (!state.folders.some((f) => f.id === folder.id)) state.folders.splice(index, 0, folder);
+      for (const document of documents) {
+        const known = state.documents.find((d) => d.id === document.id);
+        if (known) {
+          if (known.folderId === movedTo) known.folderId = folder.id;
+        } else if (!movedTo) {
+          state.documents.push(document);
+        }
+      }
+      state.documents.sort((a, b) => a.addedAt - b.addedAt);
+    },
     documentsAdded(state, { payload }: PayloadAction<VaultDocument[]>) {
       state.documents.push(...payload);
     },
@@ -74,6 +89,7 @@ export const {
   folderEdited,
   folderSortSet,
   folderRemoved,
+  folderRestored,
   documentsAdded,
   documentRenamed,
   documentMoved,
