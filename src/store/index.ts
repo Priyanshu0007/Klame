@@ -15,6 +15,7 @@ import { folderKey, newStamp } from '@/sync/versions';
 
 import { noteChanges } from './note-changes';
 import { loadState, recordsWereLost, saveState } from './persistence';
+import { documentsToKeep } from './remove-folder';
 import { rootReducer, type RootState } from './root';
 import { everythingErased, itemsChanged, syncForgotten } from './sync-slice';
 import { vaultCleared } from './vault-slice';
@@ -41,14 +42,17 @@ if (!recordsWereLost(storage)) sweepOrphans(saved.vault.documents);
 const recordsChanged = (a: RootState, b: RootState) =>
   a.vault !== b.vault || a.settings !== b.settings || a.sync !== b.sync;
 
+/** Files can go when their records do, or later, when a deletion can no longer be undone. */
+const needsSaving = (a: RootState, b: RootState) => recordsChanged(a, b) || a.undo !== b.undo;
+
 function save() {
   const state = store.getState();
-  if (!recordsChanged(state, saved)) return;
-  saveState(storage, state);
+  if (!needsSaving(state, saved)) return;
+  if (recordsChanged(state, saved)) saveState(storage, state);
 
   // Files go only after their records, so a record can never outlive its file.
-  const kept = new Set(state.vault.documents.map((d) => d.id));
-  saved.vault.documents.filter((d) => !kept.has(d.id)).forEach(removeDocumentFiles);
+  const kept = new Set(documentsToKeep(state).map((d) => d.id));
+  documentsToKeep(saved).filter((d) => !kept.has(d.id)).forEach(removeDocumentFiles);
   saved = state;
 }
 
@@ -89,7 +93,7 @@ export const onItemsChanged = (quiet: number, callback: () => void) =>
   });
 
 persistence.startListening({
-  predicate: (_, current, previous) => recordsChanged(current, previous),
+  predicate: (_, current, previous) => needsSaving(current, previous),
   effect: async (_, { cancelActiveListeners, delay }) => {
     cancelActiveListeners();
     await delay(SAVE_DELAY);

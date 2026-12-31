@@ -2,10 +2,12 @@ import type { AppStateStatus } from 'react-native';
 
 import * as mockFileSystem from '@/files/test-file-system';
 
+import { removeFolder } from './remove-folder';
 import { scanPageAdded } from './scan-slice';
 import { themeSet } from './settings-slice';
 import { itemsChanged, syncTurnedOn } from './sync-slice';
 import { doc, folder, scanPage, stateWith } from './test-fixtures';
+import { undoEnded } from './undo-slice';
 import { documentRemoved, documentRenamed, folderAdded } from './vault-slice';
 
 const mockSaved = new Map<string, string>();
@@ -122,6 +124,30 @@ test('a removed paper loses its file only once the records no longer have it', a
   expect(filesAtSaving).toHaveLength(2);
   expect(saved().vault.documents).toEqual([doc('2')]);
   expect(files()).toEqual(['app/Documents/files/2.pdf']);
+});
+
+test('the papers of a deleted folder lose their files once it cannot be undone', async () => {
+  save(stateWith([folder('a'), folder('b')], [doc('1', { folderId: 'a' })]));
+  disk.files.set('app/Documents/files/1.pdf', 100);
+  const { store } = startApp();
+  store.dispatch(removeFolder('a'));
+  await jest.advanceTimersByTimeAsync(250);
+  expect(saved().vault.documents).toEqual([]);
+  expect(files()).toHaveLength(1);
+  store.dispatch(undoEnded());
+  await jest.advanceTimersByTimeAsync(250);
+  expect(files()).toEqual([]);
+});
+
+test('an app that ended before that removes the files at the next start', () => {
+  save(stateWith([folder('a'), folder('b')], [doc('1', { folderId: 'a' })]));
+  disk.files.set('app/Documents/files/1.pdf', 100);
+  const { store } = startApp();
+  store.dispatch(removeFolder('a'));
+  mockAppState('background');
+  expect(files()).toHaveLength(1);
+  startApp();
+  expect(files()).toEqual([]);
 });
 
 test('files that an interrupted import left behind go at the next start', () => {

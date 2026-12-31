@@ -4,6 +4,7 @@ import { scanReducer } from './scan-slice';
 import { settingsReducer } from './settings-slice';
 import { syncReducer } from './sync-slice';
 import { syncStatusReducer } from './sync-status-slice';
+import { undoReducer } from './undo-slice';
 import { vaultReducer } from './vault-slice';
 
 export const rootReducer = combineReducers({
@@ -12,6 +13,7 @@ export const rootReducer = combineReducers({
   scan: scanReducer,
   sync: syncReducer,
   syncStatus: syncStatusReducer,
+  undo: undoReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;
