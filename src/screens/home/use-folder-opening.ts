@@ -15,7 +15,7 @@ import {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useBackButton } from '@/hooks/use-back-button';
-import { folderSpring } from '@/theme';
+import { folderSpring, motion } from '@/theme';
 import { listenToFolder, type ListPlace } from '@/utils/open-folder';
 
 import { folderFrame } from './folder-geometry';
@@ -26,6 +26,8 @@ const NEARLY_LANDED = 0.97;
 /** Close enough to the end that no pixel moves any more when the screens change places. */
 const LANDED = 0.998;
 const SHUT = 0.0005;
+/** A deleted folder goes as soon as it looks shut. Nobody waits for its last few pixels. */
+const SHUT_ENOUGH = 0.005;
 /** The longest to wait for the folder's screen to draw its files. */
 const READY_WAIT = 400;
 /** iOS blends the old screen out for a moment, even without an animation. */
@@ -57,6 +59,9 @@ export function useFolderOpening({ ids, step, height, visible, scrollY }: Drawer
   const [headerHeights, setHeaderHeights] = useState<Record<string, number>>({});
   /** A folder tapped while another one was closing. */
   const next = useRef<string | null>(null);
+  /** Deletes the folder that is closing, once it is shut. */
+  const removal = useRef<(() => void) | null>(null);
+  const reflowing = useFolderReflow(ids);
 
   const open = useSharedValue(0);
   const headerHeight = useSharedValue(0);
@@ -75,6 +80,8 @@ export function useFolderOpening({ ids, step, height, visible, scrollY }: Drawer
   const push = useDerivedValue(() => frame.get().push);
 
   const openFolder = (id: string) => {
+    // A folder grows from the place of its card, so that has to be settled.
+    if (removal.current || reflowing()) return;
     if (reducedMotion) {
       router.navigate(folderHref(id));
       return;
@@ -135,6 +142,16 @@ export function useFolderOpening({ ids, step, height, visible, scrollY }: Drawer
   const shut = () => {
     if (current?.phase !== 'closing') return;
     open.set(0);
+    if (removal.current) {
+      setCurrent(null);
+      setPlace(undefined);
+      // The card stands in for the folder again by then, and can go in its turn.
+      requestAnimationFrame(() => {
+        removal.current?.();
+        removal.current = null;
+      });
+      return;
+    }
     setCurrent(next.current ? { id: next.current, phase: 'opening' } : null);
     setPlace(undefined);
     next.current = null;
@@ -146,7 +163,7 @@ export function useFolderOpening({ ids, step, height, visible, scrollY }: Drawer
         ? open.get() > LANDED
           ? 'arrived'
           : 'near'
-        : phase === 'closing' && open.get() < SHUT
+        : phase === 'closing' && open.get() < (current?.deleted ? SHUT_ENOUGH : SHUT)
           ? 'shut'
           : null,
     (now, before) => {
@@ -172,15 +189,36 @@ export function useFolderOpening({ ids, step, height, visible, scrollY }: Drawer
     }, [])
   );
 
+  // A deletion does not wait for the next visit to Home when another tab is tapped right after it.
+  // Home itself may not have had the focus yet, so this listens to its tab.
+  useEffect(
+    () =>
+      navigation
+        .getParent()
+        ?.addListener('blur', () =>
+          setCurrent((was) =>
+            was?.deleted && was.phase === 'landed' ? { ...was, phase: 'closing' } : was
+          )
+        ),
+    [navigation]
+  );
+
   const onClosed = useEffectEvent((id: string, last?: ListPlace) => {
     setReadyIds((was) => was.filter((ready) => ready !== id));
     if (current?.id === id) setPlace(last);
+  });
+  const onDelete = useEffectEvent((id: string, remove: () => void) => {
+    if (current?.id !== id || current.phase !== 'landed') return false;
+    removal.current = remove;
+    setCurrent({ ...current, deleted: true });
+    return true;
   });
   useEffect(
     () =>
       listenToFolder({
         onReady: (id) => setReadyIds((was) => (was.includes(id) ? was : [...was, id])),
         onClosed,
+        onDelete,
       }),
     []
   );
@@ -207,4 +245,17 @@ export function useFolderOpening({ ids, step, height, visible, scrollY }: Drawer
       setHeaderHeights((was) => (was[id] === value ? was : { ...was, [id]: value })),
     onListLayout: ({ nativeEvent }: LayoutChangeEvent) => listTop.set(nativeEvent.layout.y),
   };
+}
+
+/** Tells whether folders are on their way to another place, because one was deleted or came back. */
+function useFolderReflow(ids: string[]) {
+  const before = useRef(ids);
+  const settledAt = useRef(0);
+  useEffect(() => {
+    const was = before.current;
+    before.current = ids;
+    const moved = was.some((id, index) => ids.includes(id) && ids.indexOf(id) !== index);
+    if (moved) settledAt.current = performance.now() + motion.reflow;
+  }, [ids]);
+  return () => performance.now() < settledAt.current;
 }

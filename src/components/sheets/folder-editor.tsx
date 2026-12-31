@@ -10,9 +10,10 @@ import { Sheet } from '@/components/sheet';
 import { importDeps } from '@/files/vault-files';
 import { haptics } from '@/haptics';
 import { useAppDispatch, useAppSelector } from '@/store';
+import { removeFolder } from '@/store/remove-folder';
 import { selectFolderSummaries } from '@/store/selectors';
 import type { Folder } from '@/store/types';
-import { folderAdded, folderEdited, folderRemoved } from '@/store/vault-slice';
+import { folderAdded, folderEdited } from '@/store/vault-slice';
 import { folderColorNames, folderColors, folderInk, nextFolderColor, space } from '@/theme';
 import { countLabel } from '@/utils/format';
 
@@ -22,19 +23,20 @@ type Props = {
   folder?: Folder;
   onClose: () => void;
   onCreated?: (id: string) => void;
-  /** Called before the folder goes, so a screen showing it can leave first. */
-  onDeleted?: () => void;
+  /** Decides when the folder goes, so a screen showing it can leave first. At once when missing. */
+  onDelete?: (remove: () => void) => void;
 };
 
-export function FolderEditor({ open, folder, onClose, onCreated, onDeleted }: Props) {
+export function FolderEditor({ open, folder, onClose, onCreated, onDelete }: Props) {
   const [choosingTarget, setChoosingTarget] = useState(false);
   const dispatch = useAppDispatch();
 
   const remove = (id: string, moveTo?: string) => {
     onClose();
-    onDeleted?.();
-    dispatch(folderRemoved({ id, moveTo }));
     haptics.removed();
+    const go = () => dispatch(removeFolder(id, moveTo));
+    if (onDelete) onDelete(go);
+    else go();
   };
 
   return (

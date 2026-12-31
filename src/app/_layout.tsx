@@ -1,5 +1,4 @@
 import { BottomSheetProvider } from '@swmansion/react-native-bottom-sheet';
-import { useSegments } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
@@ -11,7 +10,9 @@ import { Provider } from 'react-redux';
 import { BootProvider } from '@/boot';
 import { TabBarVeil } from '@/boot/tab-bar-veil';
 import { KeyboardProvider } from '@/components/keyboard-provider';
+import { UndoToast } from '@/components/undo-toast';
 import { prepareHaptics } from '@/haptics';
+import { useFullScreen } from '@/hooks/use-full-screen';
 import { store, useAppSelector } from '@/store';
 import { startSync } from '@/sync';
 import { useColors, useIsDark } from '@/theme';
@@ -56,6 +57,7 @@ function Navigation() {
       <BottomSheetProvider>
         <BootProvider>
           <Tabs />
+          <UndoToast />
           {Platform.OS === 'ios' && <TabBarVeil />}
         </BootProvider>
       </BottomSheetProvider>
@@ -74,8 +76,7 @@ const searchEvents = Platform.select({
 
 function Tabs() {
   const colors = useColors();
-  // A document and the camera get the whole screen, with their own buttons at the bottom.
-  const fullScreen = useSegments().some((segment) => segment === 'document' || segment === 'scan');
+  const fullScreen = useFullScreen();
 
   return (
     <NativeTabs

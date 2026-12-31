@@ -20,7 +20,7 @@ import { selectFolder, selectFolderSort, selectMonthGroups } from '@/store/selec
 import type { Folder, VaultDocument } from '@/store/types';
 import { folderSortSet } from '@/store/vault-slice';
 import { folderColors, radius, useColors } from '@/theme';
-import { folderClosed, folderReady, type ListPlace } from '@/utils/open-folder';
+import { deleteOnceShut, folderClosed, folderReady, type ListPlace } from '@/utils/open-folder';
 import { groupItems } from '@/utils/group-items';
 
 export function FolderScreen({ id }: { id: string }) {
@@ -32,7 +32,7 @@ export function FolderScreen({ id }: { id: string }) {
   if (!folder) return null;
   return (
     <>
-      {/* A deleted folder has no card to close into. */}
+      {/* Another phone deleted it, or Home did not open it. It has no card to close into. */}
       {!saved && <Stack.Screen options={{ animation: 'fade' }} />}
       <FolderContents folder={folder} />
     </>
@@ -139,8 +139,15 @@ function FolderContents({ folder }: { folder: Folder }) {
           open={sheet === 'edit'}
           folder={folder}
           onClose={close}
-          // One frame later, when the screen knows to fade.
-          onDeleted={() => requestAnimationFrame(goBack)}
+          onDelete={(remove) => {
+            if (deleteOnceShut(id, remove)) {
+              goBack();
+              return;
+            }
+            remove();
+            // One frame later, when the screen knows to fade.
+            requestAnimationFrame(goBack);
+          }}
         />
       </View>
     </EdgeSwipe>

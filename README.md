@@ -68,7 +68,7 @@
 
 ## 🚀 Key Features
 
-- **A drawer, not a file list**: folders are your categories. Touch and hold one to rename, recolour or delete it.
+- **A drawer, not a file list**: folders are your categories. Touch and hold one to rename, recolour or delete it. A deleted folder can be brought back, papers and all, for a few seconds.
 - **Scan or add**: use the camera, or pick PDFs and photos from the system file picker.
 - **One movement**: a folder opens into its list, and a paper opens out of its row, without a cut between screens.
 - **A real reader**: pinch or double tap to zoom, swipe between pages, pull down to close.

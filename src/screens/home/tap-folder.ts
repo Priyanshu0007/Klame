@@ -4,6 +4,8 @@ export type Opening = {
   phase: 'opening' | 'landed' | 'closing';
   /** The movement is over, but the folder's screen may still be drawing. */
   arrived?: boolean;
+  /** It is deleted once it is shut. */
+  deleted?: boolean;
 };
 
 /** What a tap on a folder's card does, given the folder that is already moving or open. */
