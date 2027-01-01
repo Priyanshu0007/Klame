@@ -1,0 +1,47 @@
+import { addLength, daysBetween, formatDay, type Day } from './days';
+import { kinds, type Line, type LineKey, type PaperDetails } from './types';
+
+/** From here on, the days that are left say more than the date. */
+const SOON = 30;
+
+const has = (details: PaperDetails, key: LineKey) => kinds[details.kind].lines.some(([k]) => k === key);
+
+/** What a line says, or nothing when it is empty or not a part of this kind of paper. */
+const valueOf = (details: PaperDetails, key: LineKey) =>
+  (has(details, key) && details.lines[key]?.value) || undefined;
+
+/** The last day of a warranty, guarantee or policy: as stated, or worked out from how long it lasts. */
+export function endOf(details: PaperDetails): Line | undefined {
+  if (!has(details, 'end')) return undefined;
+  const { end, date, length } = details.lines;
+  if (end) return end.value ? end : undefined;
+  if (!valueOf(details, 'date') || !valueOf(details, 'length') || !date || !length) return undefined;
+  return { value: addLength(date.value, length.value), sure: date.sure && length.sure };
+}
+
+/** The one thing about a paper that is worth a line in a list. Null when nothing is known. */
+export function summaryOf(details: PaperDetails, today: Day): string | null {
+  const end = endOf(details);
+  if (end) return coverUntil(end.value, daysBetween(today, end.value));
+
+  const total = valueOf(details, 'total');
+  const due = valueOf(details, 'due');
+  const date = valueOf(details, 'date');
+  if (due) return total ? `${total} due ${formatDay(due)}` : `Due ${formatDay(due)}`;
+  if (total && date) return `${total} on ${formatDay(date)}`;
+  return total ?? (date ? formatDay(date) : null);
+}
+
+function coverUntil(end: Day, daysLeft: number) {
+  if (daysLeft < 0) return `Cover ended ${formatDay(end)}`;
+  if (daysLeft === 0) return 'Cover ends today';
+  if (daysLeft === 1) return 'Cover ends tomorrow';
+  return daysLeft <= SOON ? `Cover ends in ${daysLeft} days` : `Covered until ${formatDay(end)}`;
+}
+
+/** How many of the lines that show a value have to be checked. */
+export const leftToCheck = (details: PaperDetails) =>
+  kinds[details.kind].lines.filter(([key]) => {
+    const line = details.lines[key];
+    return line?.value && !line.sure;
+  }).length;
