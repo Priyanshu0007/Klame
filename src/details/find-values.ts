@@ -66,7 +66,8 @@ export function findOrder(text: string): 'day' | 'month' | null {
 const sign = '₹|Rs\\.?|INR|US\\$|USD|\\$|€|EUR|£|GBP';
 /** With thousands, with cents, or with neither. The last is an amount only next to a currency. */
 const number = '\\d{1,3}(?:[.,]\\d{2,3})*[.,]\\d{3}(?:[.,]\\d{2})?|\\d+[.,]\\d{2}|\\d+';
-const notInside = '(?!\\d|[.,]\\d|/\\d|:\\d|\\s?%)';
+const units = 'nos?|pcs?|pieces?|units?|items?|sets?|box(?:es)?|pkts?|kgs?|gms?|ltrs?|mtrs?|kwh|hrs?|days?';
+const notInside = `(?!\\d|[.,]\\d|/\\d|:\\d|\\s?%|\\s?(?:${units})(?!\\p{L}))`;
 const amountPattern = new RegExp(
   `(?:(?<!\\p{L})(${sign})\\s?|(?<![\\p{L}\\d])([^\\s\\d(-]))?(?<![\\d.,/:-])(${number})${notInside}(?:\\s?(€|EUR|USD|INR)(?!\\p{L}))?`,
   'giu'
@@ -88,6 +89,10 @@ export function findAmounts(text: string, rupees: Rupees): FoundAmount[] {
 
   return [...tidy.matchAll(amountPattern)].flatMap(([whole, before, odd, digits, after]): FoundAmount[] => {
     const currency = before ?? after;
+    // Readers that do not know ₹ take it for €. Only Indian numbers have groups of two.
+    if (currency === '€' && (rupees === 'yes' || /\d,\d{2},\d{3}/.test(digits))) {
+      return [{ text: `₹${digits}`, sure: false }];
+    }
     const isPlain = !/[.,]/.test(digits);
     if (isPlain && !currency) return [];
     if (rupees === 'no' || (currency && currency !== '$')) {
