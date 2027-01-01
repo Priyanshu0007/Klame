@@ -22,6 +22,7 @@
 - [Screenshots](#-screenshots)
 - [Key Features](#-key-features)
 - [Scanning](#-scanning)
+- [Details](#-details)
 - [Sync](#-sync)
 - [Tech Stack](#️-tech-stack)
 - [Architecture Overview](#️-architecture-overview)
@@ -72,7 +73,8 @@
 - **Scan or add**: use the camera, or pick PDFs and photos from the system file picker.
 - **One movement**: a folder opens into its list, and a paper opens out of its row, without a cut between screens.
 - **A real reader**: pinch or double tap to zoom, swipe between pages, pull down to close.
-- **Search**: finds papers by their name or their folder's name, and ignores accents.
+- **Reads your papers**: finds the shop, the date, the total and the end of a warranty, on the phone itself, and reminds you before a warranty or policy ends.
+- **Search**: finds papers by their name, their folder's name, the shop or a policy number, and ignores accents.
 - **Your own cloud**: optional sync through iCloud on iPhone and Google Drive on Android.
 - **Works offline**: every paper stays on the phone, with or without sync.
 - **Light and dark**: follows the phone, or your choice in Settings.
@@ -86,6 +88,29 @@ Press **+** and choose "Scan with camera". The app finds the page, takes its pic
 Before saving you can move the corners and sides of a page, reorder, rotate, retake or delete pages, and choose Original, Clean, or Black and white. Pages that are not saved are gone once you leave the camera or close the app, so leaving asks first. The app asks for the camera only when you choose to scan.
 
 Pages are found by Vision on iOS and OpenCV on Android, on the phone itself. On Android, a page with a dark band across its full width can lose that band: move the corners to get it back.
+
+---
+
+## 🧾 Details
+
+After a paper is saved, the app reads it and works out what kind it is and what matters about it. This happens on the phone, also without a connection.
+
+| Type | What it looks for |
+|------|-------------------|
+| Product purchase | Shop, date, total, warranty, covered until |
+| Bill | Company, date, due date, amount |
+| Insurance | Insurer, policy number, start, end |
+| Service or repair | Company, date, total, guarantee, covered until |
+| Other paper | Date, total |
+
+- A card says what was read, such as "Croma, Covered until 12 Mar 2028". The same line stands below the paper in lists, and on the paper itself.
+- Tap it there to see every line, correct it or change the type. What you enter is never replaced.
+- Nothing is guessed: what is not found stays empty, and what is uncertain says "Check this".
+- A warranty is filled in only when the paper states how long it lasts or when it ends.
+- A reminder comes 30 days before a warranty, guarantee or policy ends, or a week before if less time is left. The app asks to send notifications only once there is something to remind you of.
+- Papers that were added before, or by an older version, have a "Read details" button.
+
+Text is found by Vision on iOS and ML Kit on Android. The rules that make sense of it are in `src/details`, and look for English words in Latin script. They read the first five pages.
 
 ---
 
@@ -134,6 +159,8 @@ The copy is in a space that only Klame can open. You will not find it among your
 | [Nitro Modules](https://nitro.margelo.com) | `0.37` | The page scanner's link between Swift, Kotlin and TypeScript |
 | Vision · [OpenCV](https://opencv.org) | iOS · `4.14` | Finding pages, on iOS and Android |
 | PDFKit · PdfRenderer | — | Drawing PDF pages, on iOS and Android |
+| Vision · [ML Kit](https://developers.google.com/ml-kit/vision/text-recognition/v2) | iOS · `16.0` | Reading the text on a page, on iOS and Android |
+| [Expo Notifications](https://docs.expo.dev/versions/v58.0.0/sdk/notifications/) | `58.1` | Reminders, set on the phone without a server |
 | [Redux Toolkit](https://redux-toolkit.js.org) | `2.16` | Folders, papers, settings and sync state |
 | [MMKV](https://github.com/mrousavy/react-native-mmkv) | `4.3` | Saving that state |
 | [Cloud Storage](https://github.com/kuatsu/react-native-cloud-storage) | `3.3` | iCloud and Google Drive |
@@ -186,6 +213,7 @@ Klame/
 ├── modules/
 │   ├── page-scanner/     # Finds and straightens pages (Vision, OpenCV), with Nitro
 │   ├── pdf-pages/        # Draws PDF pages (PDFKit, PdfRenderer)
+│   ├── text-reader/      # Finds the text in a picture (Vision, ML Kit)
 │   └── cloud-access/     # Asks for access to Drive and looks at iCloud
 ├── plugins/              # Changes to the native projects
 ├── src/
@@ -195,6 +223,8 @@ Klame/
 │   ├── store/            # Redux slices, selectors and saving
 │   ├── files/            # Importing, sharing and deleting files
 │   ├── scan/             # Corners, holding still, writing PDFs and saving a scan
+│   ├── details/          # What a paper says: reading it, and the rules for that
+│   ├── reminders/        # Before a warranty or policy ends
 │   ├── sync/             # Keeping the phone and the cloud the same
 │   ├── theme/            # Colours, type, spacing and motion
 │   ├── haptics/          # What the app says through touch
@@ -217,12 +247,12 @@ Unit tests sit next to the code they cover.
 |--------|--------------|
 | Home | Your folders, stacked like a filing drawer |
 | Folder | Its papers by date, name or size |
-| Document | One paper on its folder's colour: share, move, rename or delete |
+| Document | One paper on its folder's colour: what it says, share, move, rename or delete |
 | Reader | The page on the whole screen, with zoom |
 | Scan | The camera, with automatic capture |
 | Edges · Review | Correct, order and name pages before saving |
 | Recent | What you opened or added last, by day |
-| Search | Papers by their name or their folder's |
+| Search | Papers by their name, their folder's, the shop or a policy number |
 | Settings | Space used, sync, appearance, default sort, "Delete everything" |
 
 ---
@@ -283,7 +313,7 @@ After changing a plugin or its settings in `app.json`, run `npx expo prebuild` t
 
 | Kind | Where | What it is for |
 |------|-------|----------------|
-| Unit (Jest) | Next to the code | The rules: saving, sorting, merging, writing PDFs, sync |
+| Unit (Jest) | Next to the code | The rules: saving, sorting, merging, writing PDFs, reading details, sync |
 | Integration (Jest, React Native Testing Library) | `tests/integration` | The whole app in memory, used by its labels. Only native packages are replaced |
 | End to end (Maestro) | `.maestro` | A release build on a real simulator or emulator: restarts, stored files, quick taps |
 
@@ -360,7 +390,10 @@ The simulator needs nothing except being signed in to iCloud. A real iPhone need
 
 - Folder and paper records are kept in Redux Toolkit and saved with MMKV. The files are in the app's own document folder.
 - Nothing is uploaded unless you turn on sync. The phone's own backup (iCloud or Google) may include the app's data.
-- With sync on, each paper is a file in your cloud storage, next to a small file with its name and folder.
+- Papers are read on the phone. Neither a paper nor its text is sent anywhere for that.
+- On Android, Google's ML Kit finds the text. It [sends Google usage figures](https://developers.google.com/ml-kit/android-data-disclosure), such as the phone's model, the app's version, an identifier of the installation, speed and errors, and offers no way to turn that off. It never sends the picture or the text. iOS has nothing like it.
+- Reminders are set on the phone, without a server. They show the shop and the paper's name, also on the lock screen if your phone shows notifications there.
+- With sync on, each paper is a file in your cloud storage, next to a small file with its name, folder and details.
 - Pictures of pages that are not saved yet are removed when you save or leave the camera, or at the next launch.
 - Files are not encrypted by the app, on the phone or in the cloud, and there is no app lock.
 

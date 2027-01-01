@@ -1,0 +1,20 @@
+appId: com.anonymous.Klame
+name: A paper is read after it is added, and what it says is kept
+---
+- runFlow: ../steps/open-fresh.yaml
+- runFlow: ../steps/add-paper.yaml
+- extendedWaitUntil:
+    visible: .*Covered until 12 Mar 2028.*
+    timeout: 20000
+- runFlow: ../steps/restart.yaml
+- runFlow:
+    file: ../steps/open-folder.yaml
+    env:
+      FOLDER: Invoices
+- assertVisible: .*Covered until 12 Mar 2028.*
+- runFlow: ../steps/open-paper.yaml
+- tapOn: Covered until 12 Mar 2028.*
+- extendedWaitUntil:
+    visible: Bought, 12 Mar 2026.*
+    timeout: 10000
+- assertVisible: Warranty, 2 years.*
