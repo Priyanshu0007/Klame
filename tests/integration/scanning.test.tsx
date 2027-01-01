@@ -1,6 +1,7 @@
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { getDocumentAsync } from 'expo-document-picker';
 import { Alert } from 'react-native';
+import TextReader from 'text-reader';
 
 import { disk } from '@/files/test-file-system';
 
@@ -45,6 +46,17 @@ test('scans two pages into one paper in the folder that was open', async () => {
   await user.press(button('Add files'));
   await user.press(button('Scan with camera'));
   expect(currentTab().queryByRole('button', { name: /^Done/ })).toBeNull();
+});
+
+test('a paper is saved at once, however long it takes to read', async () => {
+  jest.mocked(TextReader.readLines).mockReturnValueOnce(new Promise(() => {}));
+  const user = await openCamera('Invoices');
+  await user.press(button('Scan the page'));
+  await user.press(await findButton('Done. Review 1 page'));
+  await user.press(button('Save to Invoices'));
+  expect(await findButton(/^Scan/)).toBeOnTheScreen();
+  expect(screen).toHavePathname('/folder/invoices');
+  await waitFor(() => expect(TextReader.readLines).toHaveBeenCalled());
 });
 
 test('from Home, asks for the folder after scanning', async () => {

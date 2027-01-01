@@ -11,6 +11,7 @@ import { BootProvider } from '@/boot';
 import { TabBarVeil } from '@/boot/tab-bar-veil';
 import { KeyboardProvider } from '@/components/keyboard-provider';
 import { UndoToast } from '@/components/undo-toast';
+import { startReading } from '@/details';
 import { prepareHaptics } from '@/haptics';
 import { useFullScreen } from '@/hooks/use-full-screen';
 import { store, useAppSelector } from '@/store';
@@ -19,6 +20,7 @@ import { useColors, useIsDark } from '@/theme';
 import { searchShown } from '@/utils/open-search';
 
 export default function RootLayout() {
+  useEffect(startReading, []);
   useEffect(startSync, []);
   useEffect(prepareHaptics, []);
 
