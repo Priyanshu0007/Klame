@@ -140,6 +140,20 @@ describe('a title page', () => {
     const lines = school(sideways, ...page(['Diploma in Maternal Health', 0.03, 0.108]));
     expect(read(lines).lines.title).toEqual({ value: 'Diploma in Maternal Health', sure: true });
   });
+
+  test('a word that is printed sideways does not make the rest look small', () => {
+    const logo: TextLine = { text: 'IGN O U', x: 0.09, y: 0.418, width: 0.109, height: 0.407, confidence: 0.43 };
+    const lines = [
+      logo,
+      ...page(['Post Graduate Diploma in Maternal', 0.022, 0.107], ['and Child Health (PGDMCH)', 0.025, 0.135]),
+      ...page(['ASSIGNMENTS', 0.022, 0.392], ['2026', 0.021, 0.432], ['MME/AS 1-9', 0.011, 0.461]),
+      ...page(['School of Health Sciences', 0.015, 0.73], ['Open University', 0.015, 0.75], ['New Delhi-110 068', 0.015, 0.77], ['2026', 0.013, 0.79]),
+    ];
+    expect(read(lines).lines.title).toEqual({
+      value: 'Post Graduate Diploma in Maternal and Child Health (PGDMCH)',
+      sure: true,
+    });
+  });
 });
 
 describe('a book', () => {

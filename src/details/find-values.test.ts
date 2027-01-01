@@ -14,7 +14,7 @@ describe('days', () => {
     'Dated: 25MAR2026.',
   ])('%s is 25 March', (text) => expect(findDays(text)).toEqual([{ day: '2026-03-25' }]));
 
-  test.each(["15' Oct. 2019", '15" Oct. 2019', '15"h Oct. 2019', '15* Oct 2019', '15t Oct. 2019'])(
+  test.each(["15' Oct. 2019", '15" Oct. 2019', '15"h Oct. 2019', '15* Oct 2019', '15t Oct. 2019', '15hOct. 2019'])(
     'a small raised "th" is often read as something else: %s',
     (text) => expect(findDays(text)).toEqual([{ day: '2019-10-15' }])
   );

@@ -23,7 +23,7 @@ const dayPatterns: { pattern: RegExp; read: (parts: string[]) => FoundDay | null
   },
   {
     // 25 March 2026, 25-Mar-26. A small raised "th" is often read as quotes and the like.
-    pattern: new RegExp(`(?<!\\d)(\\d{1,2})(?:st|nd|rd|th|["'’“”*°][a-z]{0,2}|t)?[\\s-]{0,2}${monthName}[\\s,.'-]{0,3}${year}`, 'gi'),
+    pattern: new RegExp(`(?<!\\d)(\\d{1,2})(?:st|nd|rd|th|["'’“”*°][a-z]{0,2}|[th])?[\\s-]{0,2}${monthName}[\\s,.'-]{0,3}${year}`, 'gi'),
     read: ([d, m, y]) => only(toDay(fullYear(y), monthOf(m), Number(d))),
   },
   {

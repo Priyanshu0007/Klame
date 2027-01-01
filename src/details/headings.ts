@@ -47,14 +47,20 @@ type Lines = { row: Row; cell: TextLine }[];
 const firstPage = (rows: Row[], bottom = 1): Lines =>
   rows.filter(({ page, y }) => page === 0 && y < bottom).flatMap((row) => row.cells.map((cell) => ({ row, cell })));
 
+/** Letters that are printed one below the other, or turned. */
+const isSideways = ({ text, width, height }: TextLine) => lettersIn(text) >= 3 && height > width;
+
 const middleHeight = (rows: Row[]) => {
-  const heights = firstPage(rows).map(({ cell }) => cell.height).sort((a, b) => a - b);
+  const upright = firstPage(rows).filter(({ cell }) => !isSideways(cell));
+  const heights = upright.map(({ cell }) => cell.height).sort((a, b) => a - b);
   return heights[Math.floor(heights.length / 2)] ?? 0;
 };
 
-/** Could be a title, as far as its words tell. What is higher than it is wide is printed sideways. */
-const isTitle = ({ text, width, height }: TextLine) =>
-  width > height &&
+/** Could be a title, as far as its words tell. */
+const isTitle = (line: TextLine) =>
+  !isSideways(line) && hasTitleWords(line.text);
+
+const hasTitleWords = (text: string) =>
   lettersIn(text) >= 3 &&
   text.length <= 70 &&
   !noTitle.test(text) &&
