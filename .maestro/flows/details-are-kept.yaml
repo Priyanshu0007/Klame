@@ -12,6 +12,7 @@ name: A paper is read after it is added, and what it says is kept
     env:
       FOLDER: Invoices
 - assertVisible: .*Covered until 12 Mar 2028.*
+- assertNotVisible: .*check this.*
 - runFlow: ../steps/open-paper.yaml
 - tapOn: Covered until 12 Mar 2028.*
 - extendedWaitUntil:
