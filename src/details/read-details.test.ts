@@ -105,7 +105,7 @@ describe('kind', () => {
   });
 
   test('a paper that could be two kinds is neither', () => {
-    expect(read('Tax Invoice\nPremium').kind).toBe('other');
+    expect(read('Tax Invoice\nJob Card\nRepair').kind).toBe('other');
   });
 });
 
@@ -468,5 +468,33 @@ Invoice Date    Delivery Date: 20 Mar 2026
     const text = 'Invoice Date: 03/04/2026\nGST 5%    $5.00';
     expect(inPurchase('date', text)).toEqual({ value: '2026-04-03', sure: false });
     expect(inPurchase('date', text, { monthFirst: true })).toEqual({ value: '2026-03-04', sure: false });
+  });
+
+  test('a number of pieces is no amount', () => {
+    expect(inPurchase('total', 'Grand Total    2.00 NOS    ₹ 1,69,998.60')).toEqual({ value: '₹1,69,998.60', sure: true });
+    expect(inPurchase('total', 'Grand Total    2.00 NOS')).toBeUndefined();
+    expect(inPurchase('total', 'Total 12.50 Kg')).toBeUndefined();
+  });
+
+  test('the date of an order that a letter is about is not its own', () => {
+    const reference = 'As per our purchase order no. 435, dated 10.08.2018';
+    expect(inPurchase('date', `Date: 08.01.2019\n${reference}`)).toMatchObject({ value: '2019-01-08' });
+    expect(inPurchase('date', `${reference}\nRs 500.00`)).toBeUndefined();
+    expect(inPurchase('date', 'Order NO. 14358, DATED 13.03.2026 STANDS CANCELLED')).toBeUndefined();
+  });
+
+  test('a € in an Indian number is a ₹ that was read wrong', () => {
+    expect(inPurchase('total', 'Total    5,52,000.00 €')).toEqual({ value: '₹5,52,000.00', sure: false });
+    expect(inPurchase('total', 'GSTIN 27AAACI1234F1Z5\nTotal    € 4,000.00')).toEqual({ value: '₹4,000.00', sure: false });
+    expect(inPurchase('total', 'Total    € 4,000.00')).toEqual({ value: '€ 4,000.00', sure: true });
+  });
+
+  test.each([
+    'Seller Tax Invoice Number\n5071',
+    'Seller Details\nShipped By',
+    'Mode/Terms of Payment\n30 days',
+    'State Name : Delhi, Code : 07',
+  ])('“%s” is no name of a shop', (text) => {
+    expect(inPurchase('from', text)).toBeUndefined();
   });
 });

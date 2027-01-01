@@ -1,8 +1,19 @@
-export type PaperKind = 'purchase' | 'bill' | 'insurance' | 'service' | 'other';
-export type LineKey = 'from' | 'number' | 'date' | 'due' | 'start' | 'total' | 'length' | 'end';
+export type PaperKind =
+  | 'purchase'
+  | 'bill'
+  | 'insurance'
+  | 'service'
+  | 'government'
+  | 'assignment'
+  | 'book'
+  | 'newspaper'
+  | 'other';
+export type LineKey = 'title' | 'author' | 'from' | 'number' | 'date' | 'due' | 'start' | 'total' | 'length' | 'end';
 
 /** How each line is written down: a `Day`, a `Length`, or text. */
 export const lineTypes: Record<LineKey, 'day' | 'length' | 'text'> = {
+  title: 'text',
+  author: 'text',
   from: 'text',
   number: 'text',
   date: 'day',
@@ -71,9 +82,45 @@ export const kinds: Record<PaperKind, { title: string; lines: [LineKey, string][
       ['end', 'Covered until'],
     ],
   },
+  government: {
+    title: 'Government document',
+    lines: [
+      ['title', 'Document'],
+      ['from', 'Issued by'],
+      ['number', 'Number'],
+      ['date', 'Issued'],
+      ['length', 'Valid for'],
+      ['end', 'Valid until'],
+    ],
+  },
+  assignment: {
+    title: 'Assignment',
+    lines: [
+      ['title', 'Title'],
+      ['from', 'School'],
+      ['number', 'Course code'],
+      ['due', 'Due'],
+    ],
+  },
+  book: {
+    title: 'Book',
+    lines: [
+      ['title', 'Title'],
+      ['author', 'Author'],
+      ['from', 'Publisher'],
+    ],
+  },
+  newspaper: {
+    title: 'Newspaper',
+    lines: [
+      ['from', 'Newspaper'],
+      ['date', 'Date'],
+    ],
+  },
   other: {
     title: 'Other paper',
     lines: [
+      ['title', 'Title'],
       ['date', 'Date'],
       ['total', 'Total'],
     ],

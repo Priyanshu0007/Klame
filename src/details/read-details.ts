@@ -11,6 +11,18 @@ import {
   type Rupees,
 } from './find-values';
 import {
+  author,
+  bookTitle,
+  documentTitle,
+  isClear,
+  largestText,
+  newspaper,
+  office,
+  publisher,
+  school,
+  type Found,
+} from './headings';
+import {
   betweenWords,
   buyerWords,
   companyEnding,
@@ -19,6 +31,7 @@ import {
   labelWords,
   noName,
   noWarranty,
+  numberWords,
   otherTime,
   otherTotal,
   otherWords,
@@ -39,8 +52,6 @@ export type Reading = {
   kind?: PaperKind;
 };
 
-/** How clear a reader has to be about some text for it to be sure. */
-const CLEAR = 0.5;
 /** How far down the first page the name of a shop can be. */
 const TOP = 0.3;
 
@@ -51,9 +62,6 @@ type Paper = {
   order: 'day' | 'month' | null;
   reading: Reading;
 };
-/** Something that was found beside or below a label. */
-type Found = { value: string; sure: boolean };
-
 /**
  * Works out what a paper says. What it does not find is left out. A value is sure only when nothing
  * stands between it and its label, and nothing else on the paper says otherwise.
@@ -65,10 +73,10 @@ export function readDetails(pages: TextLine[][], reading: Reading): PaperDetails
     rows,
     text,
     rupees: rupeesIn(text) ?? reading.rupees,
-    order: findOrder(text) ?? orderFromTaxes(text),
+    order: findOrder(text) ?? orderFromPlace(text),
     reading,
   };
-  const kind = reading.kind ?? kindOf(text);
+  const kind = reading.kind ?? kindOf({ rows, text });
 
   const found = Object.fromEntries(
     kinds[kind].lines.flatMap(([key]) => {
@@ -91,32 +99,63 @@ function rupeesIn(text: string): Rupees | null {
   return /\$/.test(text) && !indianTaxes.test(text) ? 'maybe' : 'yes';
 }
 
-function orderFromTaxes(text: string) {
+function orderFromPlace(text: string) {
   if (/\$/.test(text) && !indianTaxes.test(text)) {
     // Canada has such taxes too, and writes dates both ways.
     return /\bsales tax\b/i.test(text) && !/\b(gst|hst|pst)\b/i.test(text) ? 'month' : null;
   }
-  return /₹|£|€|\b([csi]?gst|gstin|vat|inr|rs)\b/i.test(text) ? 'day' : null;
+  return /₹|£|€|\b([csi]?gst|gstin|vat|inr|rs|india|delhi)\b/i.test(text) ? 'day' : null;
 }
 
-function kindOf(text: string): PaperKind {
-  const counts = (Object.keys(kindWords) as (keyof typeof kindWords)[])
-    .map((kind) => ({ kind, count: kindWords[kind].filter((word) => wordPattern(word).test(text)).length }))
+/** How many lines only a newspaper, or a page of a book, has. */
+const MANY_LINES = 110;
+/** A title page has fewer. */
+const FEW_LINES = 25;
+
+function kindOf({ rows, text }: Pick<Paper, 'rows' | 'text'>): PaperKind {
+  const isIn = (word: string) => wordPattern(word).test(text);
+  const lines = rows.filter(({ page }) => page === 0).flatMap(({ cells }) => cells).length;
+  const isLong = lines >= MANY_LINES;
+  const points = (Object.keys(kindWords) as (keyof typeof kindWords)[])
+    .map((kind) => {
+      const clear = kindWords[kind].clear.filter(isIn).length * 3;
+      const common = kindWords[kind].common.filter(isIn).length;
+      if (kind === 'book' && lines > FEW_LINES && !/\bisbn\b|all rights reserved/i.test(text)) return { kind, count: 0 };
+      // What schools and offices write about is not always theirs to give out.
+      if (clear === 0 && (kind === 'government' || kind === 'assignment')) return { kind, count: 0 };
+      const isPaper = isLong && kind === 'newspaper' && common > 0;
+      // Long texts have all kinds of words in them.
+      return { kind, count: clear + (isLong ? Math.min(common, 3) : common) + (isPaper ? 4 : 0) };
+    })
     .sort((a, b) => b.count - a.count);
-  return counts[0].count > counts[1].count ? counts[0].kind : 'other';
+  return points[0].count > Math.max(points[1].count, 1) ? points[0].kind : 'other';
 }
 
 const readers: Record<LineKey, (paper: Paper, kind: PaperKind) => Found | undefined> = {
-  from: readName,
+  title: ({ rows }, kind) =>
+    kind === 'government' ? documentTitle(rows) : kind === 'book' ? bookTitle(rows) : largestText(rows),
+  author: ({ rows }) => author(rows),
+  from: readFrom,
   number: readNumber,
-  date: readDate,
+  date: (paper, kind) => (kind === 'newspaper' ? readIssue(paper) : readDate(paper)),
   due: (paper) => labelledDay(paper, 'due'),
   start: (paper) => periodOf(paper)?.start ?? labelledDay(paper, 'start'),
   total: readTotal,
-  length: readLength,
-  end: (paper, kind) =>
-    kind === 'insurance' ? (periodOf(paper)?.end ?? labelledDay(paper, 'end')) : readWarrantyEnd(paper),
+  length: (paper, kind) => (kind === 'government' ? readValidity(paper) : readLength(paper)),
+  end: readEnd,
 };
+
+function readFrom(paper: Paper, kind: PaperKind) {
+  if (kind === 'government') return office(paper.rows);
+  if (kind === 'assignment') return school(paper.rows);
+  if (kind === 'book') return publisher(paper.rows);
+  return kind === 'newspaper' ? newspaper(paper.rows) : readName(paper);
+}
+
+function readEnd(paper: Paper, kind: PaperKind) {
+  if (kind === 'insurance') return periodOf(paper)?.end ?? labelledDay(paper, 'end');
+  return kind === 'government' ? labelledDay(paper, 'end') : readWarrantyEnd(paper);
+}
 
 // Labels
 
@@ -149,6 +188,8 @@ function labelsIn(text: string, key: LineKey): Label[] {
     const own = text.slice(end, all[index + 1]?.index);
     if (!labelWords[key].includes(word) || otherTime.test(before)) return [];
     if (key === 'total' && otherTotal.test(text.slice(end))) return [];
+    // "Our order no. 435, dated 10.08.2018" is about another paper.
+    if (word === 'dated' && /\p{L}/u.test(before)) return [];
     if (plainWords.includes(word) && (/\p{L}[\s-]*$/u.test(before) || !isTight(own))) return [];
     return [{ word, own, position: named.indexOf(match), isShared: named.length > 1 }];
   });
@@ -160,8 +201,6 @@ const isTight = (text: string) => !/\p{L}/u.test((/^[^\d]*/.exec(text)?.[0] ?? '
 /** A cell with a label of its own has nothing to do with the one before it. */
 const isLabelled = ({ text }: TextLine) =>
   text.search(labelPattern) >= 0 || /\p{L}.*((?<!\d):|:(?!\d))/u.test(text);
-
-const isClear = (...cells: TextLine[]) => cells.every(({ confidence }) => confidence >= CLEAR);
 
 /** From `list`, until one that `isLast` is true for. */
 function until<T>(list: T[], isLast: (item: T) => boolean) {
@@ -249,8 +288,14 @@ function readDate(paper: Paper): Found | undefined {
   }
   // Without a label, only when there is no other it could be confused with.
   const all = new Set(findDays(paper.text).map((found) => readDay(found, paper).value));
-  const isLabelledOtherwise = /\b(date|expiry|exp|due|valid|delivery)\b/i.test(paper.text);
+  const isLabelledOtherwise = /\b(dated?|expiry|exp|due|valid|delivery)\b/i.test(paper.text);
   return all.size === 1 && !isLabelledOtherwise ? { value: [...all][0], sure: false } : undefined;
+}
+
+/** The day of a newspaper stands below its name. */
+function readIssue(paper: Paper): Found | undefined {
+  const top = paper.rows.filter(({ page, y }) => page === 0 && y < TOP);
+  return agree(top.flatMap((row) => findDays(textOf(row)).map((day) => readDay(day, paper))));
 }
 
 const aboutPeriod = /\b(period|insurance|policy|cover(age)?|valid(ity)?|term|risk)\b/i;
@@ -381,6 +426,17 @@ function readLength({ rows }: Paper): Found | undefined {
   return { value: shortest.value, sure: isOnly && found.some(({ sure }) => sure) };
 }
 
+const validity = new RegExp(
+  `(?:\\bvalid(?:ity)?\\b|\\bwith effect from\\b)[^.;]{0,60}?(?:\\bfor\\b|\\bof\\b|:)\\s*(?:a\\s+)?(?:period\\s+of\\s+)?(${lengthSource})`,
+  'giu'
+);
+
+/** "Valid for three years", also when the sentence goes on in the next line. */
+function readValidity({ rows }: Paper): Found | undefined {
+  const text = rows.map(textOf).join(' ');
+  return agree([...text.matchAll(validity)].flatMap((match) => findLengths(match[1]).map((value) => ({ value, sure: true }))));
+}
+
 const daysIn = (length: string) => daysBetween('2001-01-01', addLength('2001-01-01', length));
 
 /** The lengths in the column under a title, each with its row. */
@@ -409,14 +465,20 @@ function readWarrantyEnd(paper: Paper): Found | undefined {
 
 // Names and numbers
 
-function readNumber(paper: Paper): Found | undefined {
+function readNumber(paper: Paper, kind: PaperKind): Found | undefined {
   const found = besideLabels(paper, 'number', (text) => {
     const value = /[A-Z0-9][A-Z0-9/-]{3,}[A-Z0-9](?: \d[\d/-]*(?![\p{L}\d/.-]))*/iu.exec(text)?.[0];
     if (!value || (value.match(/\d/g) ?? []).length < 3) return [];
     // Readers mix up letters, digits and slashes. Digits alone they get right. After a space it may be something else.
     return [{ value, sure: !/[a-z\s]/i.test(value) }];
   });
-  return agree(clearest(found, labelWords.number));
+  const own = found.filter(({ word }) => numberWords[kind]?.test(word));
+  if (own.length > 0 || kind !== 'government') return agree(clearest(own, labelWords.number));
+  for (const { text } of paper.rows.flatMap(({ cells }) => cells)) {
+    const value = /^(?:ref\.?\s*)?no\b[\s.:]*([A-Z0-9][A-Z0-9/.-]{4,})$/i.exec(text)?.[1];
+    if (value && /\d{3}/.test(value)) return { value, sure: false };
+  }
+  return undefined;
 }
 
 const sellerPattern = new RegExp(
@@ -435,7 +497,7 @@ function readName(paper: Paper): Found | undefined {
   const names = paper.rows
     .filter((row) => row.page === 0 && row.y < TOP)
     .flatMap((row) => row.cells)
-    .filter((cell) => !buyers.has(cell))
+    .filter((cell) => !buyers.has(cell) && !isLabelled(cell))
     .filter(({ text }) => {
       const letters = text.match(/\p{L}/gu)?.length ?? 0;
       const digits = text.match(/\d/g)?.length ?? 0;
@@ -473,7 +535,8 @@ function labelledNames({ rows }: Paper): (Found & { word: string })[] {
         const value = tidyName(own);
         return [{ word, value: calm(value), sure: (mark !== '' || companyEnding.test(value)) && isClear(cell) }];
       }
-      const name = [row.cells.slice(index + 1, index + 2), below(rows, row, cell)].flat().find((other) => !isLabelled(other));
+      const name = [row.cells.slice(index + 1, index + 2), below(rows, row, cell)].flat()
+        .find((other) => !isLabelled(other) && !noName.test(other.text));
       if (!name || !isName(name.text)) return [];
       return [{ word, value: calm(tidyName(name.text)), sure: isClear(cell, name) }];
     })
