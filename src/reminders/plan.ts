@@ -31,18 +31,19 @@ export const remindersFor = (documents: VaultDocument[], now: number): Reminder[
     .slice(0, AT_MOST);
 
 function reminderFor({ id, name, details }: VaultDocument, now: number): Reminder | null {
-  const end = details && endOf(details)?.value;
+  const end = details && endOf(details);
   const what = details && cover[details.kind];
   if (!end || !what) return null;
-  const at = DAYS_BEFORE.map((days) => timeBefore(end, days)).find((time) => time > now);
+  const at = DAYS_BEFORE.map((days) => timeBefore(end.value, days)).find((time) => time > now);
   if (at === undefined) return null;
+  const about = [details.lines.from?.value, name].filter(Boolean).join(', ');
   return {
     id: `end-${id}`,
     documentId: id,
     at,
     // Phones show one line of it, so nothing long may come before the day.
-    title: `${what} ends ${formatDay(end)}`,
-    body: [details.lines.from?.value, name].filter(Boolean).join(', '),
+    title: `${what} ends ${formatDay(end.value)}`,
+    body: end.sure ? about : `Check this date. ${about}`,
   };
 }
 

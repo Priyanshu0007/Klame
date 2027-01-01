@@ -105,7 +105,7 @@ After a paper is saved, the app reads it and works out what kind it is and what 
 
 - A card says what was read, such as "Croma, Covered until 12 Mar 2028". The same line stands below the paper in lists, and on the paper itself.
 - Tap it there to see every line, correct it or change the type. What you enter is never replaced.
-- Nothing is guessed: what is not found stays empty, and what is uncertain says "Check this".
+- Nothing is guessed: what is not found stays empty, and what is uncertain says "Check this", in lists and reminders too.
 - A warranty is filled in only when the paper states how long it lasts or when it ends.
 - A reminder comes 30 days before a warranty, guarantee or policy ends, or a week before if less time is left. The app asks to send notifications only once there is something to remind you of.
 - Papers that were added before, or by an older version, have a "Read details" button.

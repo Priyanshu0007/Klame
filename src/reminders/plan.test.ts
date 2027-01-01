@@ -61,6 +61,13 @@ test('an end that follows from the length of the warranty counts too', () => {
   expect(remindersFor([document], now).map((reminder) => reminder.at)).toEqual([at(2028, 2, 11)]);
 });
 
+test('an end that was not checked says so', () => {
+  const document = paperWith('purchase', { from: 'Croma', date: '2026-03-12', length: 'P2Y' });
+  document.details!.lines.length!.sure = false;
+  const [reminder] = remindersFor([document], now);
+  expect(reminder).toMatchObject({ title: 'Warranty ends 12 Mar 2028', body: 'Check this date. Croma, Scan' });
+});
+
 test('papers without an end have none', () => {
   const bill = paperWith('bill', { due: '2028-03-12', end: '2028-03-12' }, 'bill');
   const other = paperWith('other', { date: '2028-03-12' }, 'other');

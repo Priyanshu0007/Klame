@@ -1,4 +1,4 @@
-import { endOf, leftToCheck, summaryOf } from './show';
+import { endOf, leftToCheck, rowSummaryOf, summaryOf } from './show';
 import type { LineKey, PaperDetails, PaperKind } from './types';
 
 const details = (kind: PaperKind, values: Partial<Record<LineKey, string>>, unsure: LineKey[] = []): PaperDetails => ({
@@ -66,6 +66,26 @@ describe('the summary', () => {
   test('is nothing when there is nothing to say', () => {
     expect(summaryOf(details('other', {}), today)).toBeNull();
     expect(summaryOf(details('purchase', { from: 'Croma', total: '' }), today)).toBeNull();
+  });
+});
+
+describe('the summary in a list', () => {
+  const inList = (...paper: Parameters<typeof details>) => rowSummaryOf(details(...paper), today);
+
+  test('says when one of the values in it has to be checked', () => {
+    const bought = { date: '2026-03-12', length: 'P2Y' };
+    expect(inList('purchase', bought, ['length'])).toBe('Covered until 12 Mar 2028, check this');
+    expect(inList('insurance', { end: '2027-01-02' }, ['end'])).toBe('Cover ends tomorrow, check this');
+    expect(inList('bill', { total: '₹2,140', due: '2026-04-05' }, ['total'])).toBe('₹2,140 due 5 Apr 2026, check this');
+    expect(inList('bill', { total: '₹2,140', date: '2026-03-20' }, ['date'])).toBe('₹2,140 on 20 Mar 2026, check this');
+    expect(inList('other', { total: '₹2,140' }, ['total'])).toBe('₹2,140, check this');
+  });
+
+  test('says nothing of what is not in it', () => {
+    const bought = { from: 'Croma', date: '2026-03-12', length: 'P2Y', total: '₹5' };
+    expect(inList('purchase', bought, ['from', 'total'])).toBe('Covered until 12 Mar 2028');
+    expect(inList('bill', { total: '₹5', due: '2026-04-05', date: '2026-03-20' }, ['date'])).toBe('₹5 due 5 Apr 2026');
+    expect(inList('purchase', { from: 'Croma' }, ['from'])).toBeNull();
   });
 });
 

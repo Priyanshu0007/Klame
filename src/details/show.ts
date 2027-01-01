@@ -25,17 +25,29 @@ export function endOf(details: PaperDetails): Line | undefined {
   return { value: addLength(date.value, length.value), sure: date.sure && length.sure };
 }
 
-/** The one thing about a paper that is worth a line in a list. Null when nothing is known. */
-export function summaryOf(details: PaperDetails, today: Day): string | null {
-  const end = endOf(details);
-  if (end) return coverUntil(end.value, daysBetween(today, end.value));
+/** The one thing about a paper that is worth a line. Null when nothing is known. */
+export const summaryOf = (details: PaperDetails, today: Day) => headlineOf(details, today)?.text ?? null;
 
+/** The same for a list, where nothing else tells that it has to be checked. */
+export function rowSummaryOf(details: PaperDetails, today: Day) {
+  const headline = headlineOf(details, today);
+  return headline && (headline.sure ? headline.text : `${headline.text}, check this`);
+}
+
+function headlineOf(details: PaperDetails, today: Day): { text: string; sure: boolean } | null {
+  const end = endOf(details);
+  if (end) return { text: coverUntil(end.value, daysBetween(today, end.value)), sure: end.sure };
+
+  const sure = (...keys: LineKey[]) => keys.every((key) => !valueOf(details, key) || details.lines[key]?.sure);
   const total = valueOf(details, 'total');
   const due = valueOf(details, 'due');
   const date = valueOf(details, 'date');
-  if (due) return total ? `${total} due ${formatDay(due)}` : `Due ${formatDay(due)}`;
-  if (total && date) return `${total} on ${formatDay(date)}`;
-  return total ?? (date ? formatDay(date) : null);
+  if (due) {
+    return { text: total ? `${total} due ${formatDay(due)}` : `Due ${formatDay(due)}`, sure: sure('total', 'due') };
+  }
+  if (total && date) return { text: `${total} on ${formatDay(date)}`, sure: sure('total', 'date') };
+  const text = total ?? (date && formatDay(date));
+  return text ? { text, sure: sure('total', 'date') } : null;
 }
 
 function coverUntil(end: Day, daysLeft: number) {

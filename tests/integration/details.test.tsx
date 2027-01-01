@@ -246,4 +246,11 @@ describe('after papers are added', () => {
     await add('Scan');
     expect(currentTab().getByText('Covered until 12 Mar 2028')).toBeOnTheScreen();
   });
+
+  test('a warranty that has to be checked says so in the folder', async () => {
+    readLines.mockResolvedValue(paper(purchaseText.replace(/^.*[Ww]arranty.*$/m, '2 years warranty on battery')));
+    await renderApp({ url: '/folder/invoices' });
+    await add('Scan');
+    expect(currentTab().getByText('Covered until 12 Mar 2028, check this')).toBeOnTheScreen();
+  });
 });
