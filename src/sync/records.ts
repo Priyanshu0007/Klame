@@ -1,3 +1,5 @@
+import { readSavedDetails } from '@/details/saved-details';
+import type { PaperDetails } from '@/details/types';
 import type { Folder, FolderColor, VaultDocument } from '@/store/types';
 import type { VaultState } from '@/store/vault-slice';
 
@@ -5,7 +7,11 @@ import { documentKey, folderKey } from './versions';
 
 export type FolderRecord = Pick<Folder, 'id' | 'name' | 'color' | 'createdAt'>;
 /** Carries its folder too, so that a paper can always be put back where it was. */
-export type DocumentRecord = Omit<VaultDocument, 'page' | 'openedAt'> & { folder: FolderRecord | null };
+export type DocumentRecord = Omit<VaultDocument, 'page' | 'openedAt' | 'details'> & {
+  folder: FolderRecord | null;
+  /** Null when the paper was not read yet. Missing when the other phone cannot tell. */
+  details?: PaperDetails | null;
+};
 
 const colors: Record<FolderColor, true> = {
   gold: true,
@@ -22,9 +28,9 @@ export function writeRecord({ folders, documents }: VaultState, key: string) {
 
   const document = documents.find((d) => documentKey(d.id) === key);
   if (!document) throw new Error(`Nothing to write for ${key}`);
-  const { page, openedAt, ...details } = document;
+  const { page, openedAt, details = null, ...rest } = document;
   const home = folders.find((f) => f.id === document.folderId);
-  return JSON.stringify({ ...details, folder: home ? folderRecord(home) : null });
+  return JSON.stringify({ ...rest, details, folder: home ? folderRecord(home) : null });
 }
 
 const folderRecord = ({ id, name, color, createdAt }: Folder): FolderRecord => ({
@@ -47,7 +53,7 @@ export function readDocument(text: string, id: string): DocumentRecord {
   if (!isDocument(value) || value.id !== id || !new RegExp(`^files/${id}\\.\\w+$`).test(value.file)) {
     throw new Error(`Unreadable paper ${id}`);
   }
-  const { folderId, name, file, pageCount, pageRatio, mimeType, size, addedAt, folder } = value;
+  const { folderId, name, file, pageCount, pageRatio, mimeType, size, addedAt, folder, details } = value;
   return {
     id,
     folderId,
@@ -58,6 +64,7 @@ export function readDocument(text: string, id: string): DocumentRecord {
     mimeType,
     size,
     addedAt,
+    details: readSavedDetails(details),
     folder: isFolder(folder) && folder.id === folderId ? folderRecord(folder) : null,
   };
 }

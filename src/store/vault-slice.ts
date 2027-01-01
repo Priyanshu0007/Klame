@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import type { LineKey, PaperDetails, PaperKind } from '@/details/types';
 import type { Versions } from '@/sync/versions';
 
 import type { Folder, FolderColor, SortKey, VaultDocument } from './types';
@@ -75,6 +76,36 @@ const vaultSlice = createSlice({
     documentRemoved(state, { payload }: PayloadAction<string>) {
       state.documents = state.documents.filter((d) => d.id !== payload);
     },
+    /** What the user entered or chose stays, even when they did so while the paper was being read. */
+    detailsRead(state, { payload }: PayloadAction<{ id: string; details: PaperDetails }>) {
+      const document = state.documents.find((d) => d.id === payload.id);
+      if (!document) return;
+      const { kind, lines } = payload.details;
+      const known = document.details;
+      if (known?.kindMine && known.kind !== kind) return;
+      document.details = {
+        kind,
+        ...(known?.kindMine && { kindMine: true }),
+        lines: { ...lines, ...linesOfUser(known) },
+      };
+    },
+    /** An empty `value` removes what the line says. */
+    lineEdited(state, { payload }: PayloadAction<{ id: string; key: LineKey; value: string }>) {
+      const document = state.documents.find((d) => d.id === payload.id);
+      if (!document) return;
+      document.details ??= { kind: 'other', lines: {} };
+      document.details.lines[payload.key] = { value: payload.value, sure: true, mine: true };
+    },
+    lineConfirmed(state, { payload }: PayloadAction<{ id: string; key: LineKey }>) {
+      const line = state.documents.find((d) => d.id === payload.id)?.details?.lines[payload.key];
+      if (line) Object.assign(line, { sure: true, mine: true });
+    },
+    /** The rest of the lines were found by looking for another kind of paper. */
+    kindChosen(state, { payload }: PayloadAction<{ id: string; kind: PaperKind }>) {
+      const document = state.documents.find((d) => d.id === payload.id);
+      if (!document) return;
+      document.details = { kind: payload.kind, kindMine: true, lines: linesOfUser(document.details) };
+    },
     vaultCleared: () => initialState,
     /** The vault after taking in what other phones changed. Its versions are kept with the rest of sync. */
     vaultSynced: (_, { payload }: PayloadAction<VaultState & { versions: Versions }>) => ({
@@ -83,6 +114,9 @@ const vaultSlice = createSlice({
     }),
   },
 });
+
+const linesOfUser = (details: PaperDetails | undefined): PaperDetails['lines'] =>
+  Object.fromEntries(Object.entries(details?.lines ?? {}).filter(([, line]) => line.mine));
 
 export const {
   folderAdded,
@@ -95,6 +129,10 @@ export const {
   documentMoved,
   documentOpened,
   documentRemoved,
+  detailsRead,
+  lineEdited,
+  lineConfirmed,
+  kindChosen,
   vaultCleared,
   vaultSynced,
 } = vaultSlice.actions;

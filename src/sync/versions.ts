@@ -55,7 +55,9 @@ export function changedKeys(before: VaultState, after: VaultState) {
 const sameFolder = (a: Folder, b: Folder) => a.name === b.name && a.color === b.color;
 /** Nothing else about a paper can be changed. */
 const sameDocument = (a: VaultDocument, b: VaultDocument) =>
-  a.name === b.name && a.folderId === b.folderId;
+  a.name === b.name &&
+  a.folderId === b.folderId &&
+  (a.details === b.details || JSON.stringify(a.details) === JSON.stringify(b.details));
 
 function changed<T extends { id: string }>(
   before: T[],
