@@ -53,6 +53,8 @@ jest.mock('pdf-pages', () => ({
   __esModule: true,
   default: { renderPage: jest.fn(async () => ({ width: 1200, height: 1600 })), getPageCount: jest.fn(async () => 1) },
 }));
+// Finds nothing, unless a test says what the paper says.
+jest.mock('text-reader', () => ({ __esModule: true, default: { readLines: jest.fn(async () => []) } }));
 jest.mock('cloud-access', () => ({
   __esModule: true,
   default: { getICloudAccount: jest.fn(), isICloudAccount: jest.fn(), getICloudUploads: jest.fn() },
