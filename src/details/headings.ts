@@ -52,8 +52,9 @@ const middleHeight = (rows: Row[]) => {
   return heights[Math.floor(heights.length / 2)] ?? 0;
 };
 
-/** Could be a title, as far as its words tell. */
-const isTitle = ({ text }: TextLine) =>
+/** Could be a title, as far as its words tell. What is higher than it is wide is printed sideways. */
+const isTitle = ({ text, width, height }: TextLine) =>
+  width > height &&
   lettersIn(text) >= 3 &&
   text.length <= 70 &&
   !noTitle.test(text) &&
@@ -84,7 +85,7 @@ export function largestText(rows: Row[], { atLeast = 1.25, skip = /^$/, above }:
     cell.height >= tallest * size && /^\P{L}*\p{Lu}/u.test(cell.text);
   const first = above
     ? lines.findLastIndex((line) => line.cell.y < above.y && isStart(line, 0.8))
-    : lines.findIndex((line) => isStart(line, 0.9));
+    : lines.findIndex((line) => isStart(line, 0.85));
   const enough = all.length > FULL_PAGE ? Math.max(atLeast, 1.6) : atLeast;
   if (first < 0 || tallest < middleHeight(rows) * enough) return undefined;
 
@@ -169,8 +170,11 @@ export function newspaper(rows: Row[]): Found | undefined {
     });
   const [atTop] = named(firstPage(rows, 0.2).filter(({ cell }) => cell.text.length <= 40));
   if (atTop) return atTop;
-  const [inText] = named(rows.flatMap((row) => row.cells.map((cell) => ({ row, cell }))));
-  if (inText) return { ...inText, sure: false };
+  // Articles name other newspapers, but its own name is on every page.
+  const names = named(rows.flatMap((row) => row.cells.map((cell) => ({ row, cell })))).map(({ value }) => value);
+  const times = (name: string) => names.filter((other) => other === name).length;
+  const [most] = [...names].sort((a, b) => times(b) - times(a));
+  if (most) return { value: most, sure: false };
   const largest = largestText(rows.filter(({ y }) => y < 0.2));
   return largest && { ...largest, sure: false };
 }

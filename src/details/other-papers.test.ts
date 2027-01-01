@@ -123,6 +123,25 @@ Maximum marks 30`;
   });
 });
 
+describe('a title page', () => {
+  const school = (...head: TextLine[]) => [
+    ...head,
+    ...page(['ASSIGNMENTS', 0.025, 0.39], ['2026', 0.024, 0.43], ['MME/AS 1-9', 0.013, 0.46]),
+    ...page(['School of Health Sciences', 0.016, 0.73], ['Open University', 0.018, 0.75], ['New Delhi-110 068', 0.019, 0.77], ['2026', 0.013, 0.8]),
+  ];
+
+  test('a title goes on when its second line is a little higher, as with a "g" or a bracket in it', () => {
+    const lines = school(...page(['Post Graduate Diploma in Maternal', 0.025, 0.108], ['and Child Health (PGDMCH)', 0.028, 0.135]));
+    expect(read(lines).lines.title?.value).toBe('Post Graduate Diploma in Maternal and Child Health (PGDMCH)');
+  });
+
+  test('a word that is printed sideways is no title, although it is the highest', () => {
+    const sideways: TextLine = { text: 'IGN O U', x: 0.05, y: 0.1, width: 0.08, height: 0.3, confidence: 1 };
+    const lines = school(sideways, ...page(['Diploma in Maternal Health', 0.03, 0.108]));
+    expect(read(lines).lines.title).toEqual({ value: 'Diploma in Maternal Health', sure: true });
+  });
+});
+
 describe('a book', () => {
   test('has a title, an author and a publisher', () => {
     const lines = page(
@@ -195,6 +214,18 @@ describe('a newspaper', () => {
     expect(read([...head, ...article])).toEqual({
       kind: 'newspaper',
       lines: { from: { value: 'Behar Herald', sure: false }, date: { value: '2019-10-15', sure: true } },
+    });
+  });
+
+  test('the name it uses most is its own, as its articles name others', () => {
+    const head = page(['BshasNzrald', 0.06, 0.03], ['NEW SERIES VOL.- V, PATNA', 0.012, 0.14]);
+    const others = ['quoted in the Economic Times', 'Contacts for Behar Herald at:', 'BIHAR UNIT: BEHAR HERALD'];
+    const last = article.slice(0, 3).map((line, i) => ({ ...line, text: others[i] }));
+    const first = article.map((line, i) => (i === 3 ? { ...line, text: 'The Economic Times said' } : i === 60 ? { ...line, text: 'nothing' } : line));
+    const today = { today: '2027-01-01', monthFirst: false, rupees: 'maybe' } as const;
+    expect(readDetails([[...head, ...first], [...last, { ...last[1], y: 0.5 }]], today).lines.from).toEqual({
+      value: 'Behar Herald',
+      sure: false,
     });
   });
 
