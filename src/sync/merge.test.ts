@@ -47,7 +47,10 @@ describe('details', () => {
   test('newer ones replace those of this phone', () => {
     const newer: PaperDetails = { kind: 'bill', lines: {} };
     expect(mergedWith(newer)).toMatchObject({ name: 'Bill', details: newer });
-    expect(mergedWith(null)).toMatchObject({ name: 'Bill', details: undefined });
+  });
+
+  test('a phone that renames a paper before it was read there takes none away', () => {
+    expect(mergedWith(null)).toMatchObject({ name: 'Bill', details });
   });
 
   test('a phone with an older Klame, which writes none, takes none away', () => {

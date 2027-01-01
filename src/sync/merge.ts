@@ -76,6 +76,6 @@ const withOwnParts = (
   ...paper,
   page: known?.page ?? page,
   openedAt: known?.openedAt ?? null,
-  // A phone with an older Klame knows of no details. That is no reason to lose them here.
-  details: details === undefined ? known?.details : (details ?? undefined),
+  // The other phone has an older Klame, or did not read it yet. That is no reason to lose them here.
+  details: details ?? known?.details,
 });
