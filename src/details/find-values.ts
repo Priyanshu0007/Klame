@@ -102,10 +102,9 @@ export function findAmounts(text: string, rupees: Rupees): FoundAmount[] {
 }
 
 const numberWords = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-const lengthPattern = new RegExp(
-  `(?<![\\p{L}\\d.])(\\d{1,3}|${numberWords.join('|')})\\s?(?:\\(\\w+\\)\\s?)?-?\\s?(years?|yrs?|months?|mths?|days?)(?!\\p{L})`,
-  'giu'
-);
+/** A length of time, as "2 years" or "twelve (12) months", for use in other patterns. */
+export const lengthSource = `(?<![\\p{L}\\d.])(?<count>\\d{1,3}|${numberWords.join('|')})\\s?(?:\\(\\w+\\)\\s?)?-?\\s?(?<unit>years?|yrs?|months?|mths?|days?)(?!\\p{L})`;
+const lengthPattern = new RegExp(lengthSource, 'giu');
 
 export function findLengths(text: string): Length[] {
   return [...text.matchAll(lengthPattern)].flatMap(([, count, unit]) => {

@@ -278,3 +278,195 @@ Appario Retail Private Ltd      R Shah`;
     expect(line('Policy No\n00981234\nPremium ₹500', 'number')).toEqual({ value: '00981234', sure: true });
   });
 });
+
+/** Papers that once gave a wrong value without "Check this". */
+describe('what is next to a label is not always what it names', () => {
+  const inPurchase = (key: LineKey, text: string, over?: Partial<Reading>) =>
+    line(`Tax Invoice\n${text}`, key, { kind: 'purchase', ...over });
+
+  test.each([
+    ['Warranty: 10 years on motor; 1 year on product', 'P1Y'],
+    ['Warranty: 10 years on motor. 1 year on product', 'P1Y'],
+    ['Warranty: 10 years on motor,\n1 year on product', 'P1Y'],
+    ['Item             Warranty\nAC compressor    10 years\nTelevision       1 year', 'P1Y'],
+    ['Warranty\nAC compressor 10 years\nTelevision 1 year', 'P1Y'],
+    ['5 year warranty on compressor', 'P5Y'],
+    ['Motor            10 years warranty', 'P10Y'],
+    ['Add 2 years warranty for ₹999', 'P2Y'],
+    ['Up to 3 years warranty', 'P3Y'],
+    ['Additional 1 year warranty', 'P1Y'],
+    ['Product warranty    1 year\nCompressor warranty    10 years', 'P1Y'],
+    ['Compressor warranty    10 years', 'P10Y'],
+  ])('“%s” has to be checked', (text, value) => {
+    expect(inPurchase('length', text)).toEqual({ value, sure: false });
+  });
+
+  test.each([
+    '30 day money back guarantee',
+    'Delivery guaranteed in 2 days',
+    'Register your product in 30 days to activate the warranty',
+    'Warranty repairs take 15 days',
+    'Warranty void after 6 months without service',
+    'No warranty after 30 days',
+    'Products older than 3 years are out of warranty',
+    'Warranty: as per manufacturer    Payment Terms: 30 days',
+    'Warranty: as per manufacturer\nPayment Terms 30 days',
+  ])('“%s” says nothing about how long the warranty is', (text) => {
+    expect(inPurchase('length', text)).toBeUndefined();
+  });
+
+  test.each([
+    ['1 Year Warranty\n30-Day Satisfaction Guarantee', 'P1Y'],
+    ['1 year limited warranty from the date of delivery', 'P1Y'],
+    ['Warranty: 1 year\nPayment Terms 30 days', 'P1Y'],
+    ['Warranty: 12 months\n1 year warranty', 'P12M'],
+    ['Item         Warranty\nTelevision   1 year', 'P1Y'],
+    ['Product warranty    1 year', 'P1Y'],
+  ])('“%s” is clear', (text, value) => {
+    expect(inPurchase('length', text)).toEqual({ value, sure: true });
+  });
+
+  test.each([
+    ['Total    $540.00\nAmount Due    $0.00', '$540.00', true],
+    ['Total    £900.00\nAmount Paid    £200.00', '£900.00', false],
+    ['Net Amount    £100.00\nVAT    £20.00\nTotal    £120.00', '£120.00', false],
+    ['Net Total    £100.00\nVAT    £20.00\nTotal    £120.00', '£120.00', false],
+    ['Total Amount (before tax)    £100.00\nTotal    £120.00', '£120.00', true],
+    ['Total (incl. VAT)    £120.00', '£120.00', true],
+    ['TOTAL:    ₹1,525.42    ₹10,000.00', '₹10,000.00', false],
+    ['TOTAL: ₹1,525.42 ₹10,000.00', '₹10,000.00', false],
+    ['Total    ₹8,474.58    ₹1,525.42    ₹10,000.00', '₹10,000.00', false],
+    ['Total 2.00 120.00', '120.00', false],
+    ['Total    £900.00\nAmount Payable    £800.00', '£800.00', false],
+    ['Grand Total    ₹1,000.00\nDiscount    ₹100.00\nNet Payable    ₹900.00', '₹1,000.00', false],
+  ])('the total of “%s”', (text, value, sure) => {
+    expect(inPurchase('total', text)).toEqual({ value, sure });
+  });
+
+  test.each([
+    ['Total exc. VAT    £250.00\nVAT 20%    £50.00\nTotal inc. VAT    £300.00', '£300.00'],
+    ['Total    ₹24,990.40\nRound Off    -0.40\nGrand Total    ₹24,990.00', '₹24,990.00'],
+  ])('the total of “%s” is clear', (text, value) => {
+    expect(inPurchase('total', text)).toEqual({ value, sure: true });
+  });
+
+  test('what an item costs before a discount is no total', () => {
+    expect(inPurchase('total', 'Total MRP    ₹1,999.00\nYou pay    ₹1,499.00')).toBeUndefined();
+  });
+
+  test('what has to be paid after the due date is not the amount of a bill', () => {
+    const text = 'Bill No 88120934\nAmount Payable    Rs. 2,140.00\nTotal amount payable after due date    Rs. 2,240.00';
+    expect(line(text, 'total', { kind: 'bill' })).toEqual({ value: 'Rs. 2,140.00', sure: true });
+  });
+
+  test('on a bill, what is due counts more than what was used', () => {
+    const text = 'Total    £80.00\nAmount Due    £95.00';
+    expect(line(text, 'total', { kind: 'bill' })).toEqual({ value: '£95.00', sure: false });
+  });
+
+  test.each(['Manufacture', 'Birth', 'Delivery', 'Expiry', 'Supply'])('the date of %s is not the date', (what) => {
+    expect(inPurchase('date', `Date of ${what}: 20 Mar 2024`)).toBeUndefined();
+    expect(inPurchase('date', `Date of ${what}: 20 Mar 2024\nInvoice Date: 12 Mar 2026`)).toEqual({
+      value: '2026-03-12',
+      sure: true,
+    });
+  });
+
+  test('dates of other bills and visits do not count', () => {
+    const bill = 'Previous Bill Date: 12 Feb 2026\nPrevious due date: 28 Feb 2026';
+    expect(line(bill, 'date', { kind: 'bill' })).toBeUndefined();
+    expect(line(bill, 'due', { kind: 'bill' })).toBeUndefined();
+    expect(line('Next service date: 12 Mar 2027', 'date', { kind: 'service' })).toBeUndefined();
+  });
+
+  test('a date beside a label of its own belongs to that one', () => {
+    const text = `
+Invoice Date    Delivery Date: 20 Mar 2026
+12 Mar 2026`;
+    expect(inPurchase('date', text)).toEqual({ value: '2026-03-12', sure: true });
+    const sentence = 'Payment due within 14 days. Bill Date: 12 Mar 2026';
+    expect(line(sentence, 'due', { kind: 'bill' })).toBeUndefined();
+    expect(line(sentence, 'date', { kind: 'bill' })).toEqual({ value: '2026-03-12', sure: true });
+  });
+
+  test('the time beside a date does not make it something else', () => {
+    expect(inPurchase('date', 'Invoice Date    15 Mar 2026 10:30 AM')).toEqual({ value: '2026-03-15', sure: true });
+  });
+
+  test('two labels that were read as one line have their dates in the same order', () => {
+    const text = 'Bill Date Due Date\n12 Mar 2026 28 Mar 2026';
+    expect(line(text, 'date', { kind: 'bill' })).toEqual({ value: '2026-03-12', sure: false });
+    expect(line(text, 'due', { kind: 'bill' })).toEqual({ value: '2026-03-28', sure: false });
+  });
+
+  test('an offer that ends is not the end of the warranty', () => {
+    expect(inPurchase('end', 'Buy extended warranty, offer valid till 31 Mar 2026')).toBeUndefined();
+  });
+
+  test('the end of the warranty can be beside its label', () => {
+    expect(inPurchase('end', 'Warranty valid till    09 Jan 2028')).toEqual({ value: '2028-01-09', sure: true });
+  });
+
+  test('the end of the warranty on a part has to be checked, and the earliest end counts', () => {
+    const battery = 'Battery warranty valid till 11 Mar 2030';
+    expect(inPurchase('end', battery)).toEqual({ value: '2030-03-11', sure: false });
+    expect(inPurchase('end', `${battery}\nWarranty valid till 11 Mar 2028`)).toEqual({
+      value: '2028-03-11',
+      sure: false,
+    });
+  });
+
+  test('the period of the previous policy does not count', () => {
+    const previous = 'Previous policy period: 01/04/2025 to 31/03/2026\n';
+    const text = `${previous}Period of Insurance: 01/04/2026 to 31/03/2027`;
+    expect(line(text, 'start', { kind: 'insurance' })).toEqual({ value: '2026-04-01', sure: true });
+    expect(line(text, 'end', { kind: 'insurance' })).toEqual({ value: '2027-03-31', sure: true });
+    expect(line(previous, 'end', { kind: 'insurance' })).toBeUndefined();
+    expect(line('Expiring policy\n01/04/2025 to 31/03/2026', 'end', { kind: 'insurance' })).toBeUndefined();
+  });
+
+  test('two periods have to be checked', () => {
+    const text = 'Own damage cover 01/04/2026 to 31/03/2027\nThird party cover 01/04/2026 to 31/03/2029';
+    expect(line(text, 'end', { kind: 'insurance' })).toEqual({ value: '2027-03-31', sure: false });
+  });
+
+  test.each([
+    'Goods once sold by us will not be taken back',
+    'Please contact the seller for returns',
+    'Seller GSTIN: 27AAACI1234F1Z5',
+    'Seller shall not be liable for loss',
+    'Bill To:\nAcme Solutions Pvt Ltd\nPune',
+    'Buyer\nAcme Solutions Pvt Ltd',
+    'Warranty period    1 year',
+  ])('“%s” names no shop', (text) => {
+    expect(inPurchase('from', text)).toBeUndefined();
+  });
+
+  test('the insurer is not what the insurer does', () => {
+    const text = '# Acorn General Insurance Ltd\nThe insurer shall not be liable for loss';
+    expect(line(text, 'from', { kind: 'insurance' })).toEqual({ value: 'Acorn General Insurance Ltd', sure: true });
+  });
+
+  test('a policy number in groups is whole, and that of the previous policy is not it', () => {
+    expect(line('Policy No: 12345 67890 12', 'number', { kind: 'insurance' })).toEqual({
+      value: '12345 67890 12',
+      sure: false,
+    });
+    const text = 'Previous Policy No: 2025/0098812\nPolicy No: 2026/0098812';
+    expect(line(text, 'number', { kind: 'insurance' })).toEqual({ value: '2026/0098812', sure: true });
+  });
+
+  test('dollars stay dollars for a customer in India', () => {
+    expect(inPurchase('total', 'Customer GSTIN: 27AAACI1234F1Z5\nTotal    $120.00')).toEqual({
+      value: '$120.00',
+      sure: false,
+    });
+    expect(inPurchase('total', 'Total    $120.00\nAbout INR 10,020.00')).toEqual({ value: '$120.00', sure: false });
+  });
+
+  test('with dollars, GST does not tell which comes first, as Canada writes both', () => {
+    const text = 'Invoice Date: 03/04/2026\nGST 5%    $5.00';
+    expect(inPurchase('date', text)).toEqual({ value: '2026-04-03', sure: false });
+    expect(inPurchase('date', text, { monthFirst: true })).toEqual({ value: '2026-03-04', sure: false });
+  });
+});
