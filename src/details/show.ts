@@ -45,6 +45,10 @@ function coverUntil(end: Day, daysLeft: number) {
   return daysLeft <= SOON ? `Cover ends in ${daysLeft} days` : `Covered until ${formatDay(end)}`;
 }
 
+/** False when there was nothing to find, or the user emptied every line. */
+export const saysAnything = (details: PaperDetails) =>
+  Object.values(details.lines).some(({ value }) => value !== '');
+
 /** How many of the lines that show a value have to be checked. */
 export const leftToCheck = (details: PaperDetails) =>
   kinds[details.kind].lines.filter(([key]) => {

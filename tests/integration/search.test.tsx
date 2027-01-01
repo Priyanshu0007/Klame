@@ -19,6 +19,7 @@ beforeEach(() => renderApp({ url: '/search', documents }));
 
 test('says what can be searched before anything is typed', () => {
   expect(currentTab().getByText('Find any file')).toBeOnTheScreen();
+  expect(currentTab().getByText('Search by its name, its folder or its shop.')).toBeOnTheScreen();
 });
 
 test.each([

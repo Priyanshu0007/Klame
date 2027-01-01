@@ -10,6 +10,7 @@ import { Provider } from 'react-redux';
 import { BootProvider } from '@/boot';
 import { TabBarVeil } from '@/boot/tab-bar-veil';
 import { KeyboardProvider } from '@/components/keyboard-provider';
+import { ReadingCard } from '@/components/reading-card';
 import { UndoToast } from '@/components/undo-toast';
 import { startReading } from '@/details';
 import { prepareHaptics } from '@/haptics';
@@ -59,6 +60,7 @@ function Navigation() {
       <BottomSheetProvider>
         <BootProvider>
           <Tabs />
+          <ReadingCard />
           <UndoToast />
           {Platform.OS === 'ios' && <TabBarVeil />}
         </BootProvider>

@@ -1,8 +1,12 @@
-import { fireEvent, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import TextReader, { type TextLine } from 'text-reader';
 
 import { paper, purchaseText } from '@/details/test-paper';
+import { disk } from '@/files/test-file-system';
+import { store } from '@/store';
 import { doc } from '@/store/test-fixtures';
+import { documentRemoved, documentsAdded } from '@/store/vault-slice';
 
 import { currentTab, renderApp } from '../support/render-app';
 
@@ -155,4 +159,75 @@ test('a paper that says nothing offers to add details', async () => {
 test('a link can open a paper with its details', async () => {
   await openScan('?details=1');
   expect(await currentTab().findByRole('header', { name: 'Other paper' })).toBeOnTheScreen();
+});
+
+describe('after papers are added', () => {
+  /** Saves new papers, as a scan or the file picker does. Gives back their ids. */
+  async function add(...names: string[]) {
+    const papers = names.map((name) => doc(`new-${++made}`, { name, folderId: 'invoices' }));
+    for (const { file } of papers) disk.files.set(`app/Documents/${file}`, 100);
+    await act(async () => void store.dispatch(documentsAdded(papers)));
+    return papers.map(({ id }) => id);
+  }
+  const card = (name: string | RegExp) => screen.queryByRole('button', { name });
+
+  test('a card says what was read, and opens it', async () => {
+    let finish = (_: TextLine[]) => {};
+    readLines.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    await renderApp();
+    const [id] = await add('Scan 31 Dec 2026');
+    expect(card('Reading Scan 31 Dec 2026')).toBeDisabled();
+    await act(async () => finish(paper(purchaseText)));
+    await user.press(card('Croma, Covered until 12 Mar 2028, 1 to check')!);
+    expect(screen).toHavePathname(`/document/${id}`);
+    expect(await currentTab().findByRole('header', { name: 'Product purchase' })).toBeOnTheScreen();
+    await act(() => router.back());
+    expect(card(/^Croma/)).toBeNull();
+  });
+
+  test('the card of several papers opens Recent', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+    await add('One', 'Two');
+    await user.press(await screen.findByRole('button', { name: '2 papers read, 2 to check' }));
+    expect(screen).toHavePathname('/recent');
+  });
+
+  test('the card goes by itself, but not while it cannot be seen', async () => {
+    await renderApp();
+    const [id] = await add('Scan');
+    expect(card(/^Croma/)).toBeOnTheScreen();
+    await act(() => router.navigate(`/document/${id}`));
+    expect(card(/^Croma/)).toBeNull();
+    await act(() => jest.advanceTimersByTimeAsync(9000));
+    await act(() => router.back());
+    expect(card(/^Croma/)).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(7900));
+    expect(card(/^Croma/)).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(200));
+    expect(card(/^Croma/)).toBeNull();
+  });
+
+  test('the card goes with its paper', async () => {
+    await renderApp();
+    const [id] = await add('Scan');
+    await act(async () => void store.dispatch(documentRemoved(id)));
+    expect(card(/^Croma/)).toBeNull();
+  });
+
+  test('a paper that says nothing has no card, and looks as before in its folder', async () => {
+    readLines.mockResolvedValue([]);
+    await renderApp({ url: '/folder/invoices' });
+    await add('Scan');
+    expect(card(/^(Reading|Scan$)/)).toBeNull();
+    expect(currentTab().getByText('Scan')).toBeOnTheScreen();
+    expect(currentTab().queryByText(/^Cover/)).toBeNull();
+  });
+
+  test('what matters stands in the folder', async () => {
+    await renderApp({ url: '/folder/invoices' });
+    await add('Scan');
+    expect(currentTab().getByText('Covered until 12 Mar 2028')).toBeOnTheScreen();
+  });
 });

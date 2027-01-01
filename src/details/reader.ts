@@ -8,6 +8,7 @@ import { detailsRead } from '@/store/vault-slice';
 import { dayOf } from './days';
 import { readDetails } from './read-details';
 import type { Region } from './region';
+import { saysAnything } from './show';
 
 type Deps = {
   pages(document: VaultDocument): Promise<TextLine[][]>;
@@ -51,11 +52,13 @@ export function makeReader({ pages, store, now, region }: Deps) {
     for (let id = queue.shift(); id !== undefined; id = queue.shift()) await readOne(id);
     running = null;
     const { card } = store.getState().reading;
-    if (card && !card.ids.some(saysAnything)) store.dispatch(cardClosed());
+    if (card && !card.ids.some(wasFound)) store.dispatch(cardClosed());
   }
 
-  const saysAnything = (id: string) =>
-    Object.values(find(id)?.details?.lines ?? {}).some(({ value }) => value !== '');
+  const wasFound = (id: string) => {
+    const details = find(id)?.details;
+    return details !== undefined && saysAnything(details);
+  };
 
   return {
     /** Settles when everything that is waiting was read. With `card`, the user is told about it. */

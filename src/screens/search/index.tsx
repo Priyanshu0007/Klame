@@ -73,7 +73,7 @@ export function Search() {
           query ? (
             <EmptyState title={`Nothing matches “${query}”`} message="Try fewer words." />
           ) : (
-            <EmptyState title="Find any file" message="Search by its name or its folder." />
+            <EmptyState title="Find any file" message="Search by its name, its folder or its shop." />
           )
         }
         renderItem={({ item }) => (
