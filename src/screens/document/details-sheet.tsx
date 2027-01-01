@@ -146,16 +146,21 @@ function RemindersOff({ document }: { document: VaultDocument }) {
   );
 }
 
+/** What an end that the paper does not state follows from. */
+const sources: Partial<Record<PaperKind, string>> = {
+  service: 'From the guarantee',
+  government: 'From how long it is valid',
+};
+
 /** What a line says, and the note below it. */
 function shownLine(details: PaperDetails, key: LineKey) {
   const line = key === 'end' ? endOf(details) : details.lines[key];
   if (!line?.value) return { value: null, note: null, isUnsure: false };
   const isWorkedOut = key === 'end' && !details.lines.end;
   const isUnsure = !isWorkedOut && !line.sure;
-  const source = details.kind === 'service' ? 'From the guarantee' : 'From the warranty';
   return {
     value: valueText(key, line.value),
-    note: isUnsure ? 'Check this' : isWorkedOut ? source : null,
+    note: isUnsure ? 'Check this' : isWorkedOut ? (sources[details.kind] ?? 'From the warranty') : null,
     isUnsure,
   };
 }

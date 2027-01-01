@@ -55,6 +55,31 @@ test('a paper from before is read when asked, and then says what matters', async
   expect(button('Covered until, 12 Mar 2028, From the warranty')).toBeOnTheScreen();
 });
 
+test('a government document shows its own lines, and until when it is valid', async () => {
+  readLines.mockResolvedValue(
+    paper('GOVERNMENT OF DELHI\nDated: 10-04-2026\nFIRE SAFETY CERTIFICATE\nValid with effect from 10-04-2026 for a period of Three Years')
+  );
+  const user = await openScan();
+  await user.press(button('Read details'));
+  await user.press(await findButton('Valid until 10 Apr 2029'));
+  expect(currentTab().getByRole('header', { name: 'Government document' })).toBeOnTheScreen();
+  expect(button('Document, Fire Safety Certificate')).toBeOnTheScreen();
+  expect(button('Issued by, Government of Delhi')).toBeOnTheScreen();
+  expect(button('Valid until, 10 Apr 2029, From how long it is valid')).toBeOnTheScreen();
+  expect(queryButton(/^Shop|^Total|^Warranty/)).toBeNull();
+});
+
+test('a paper that was taken for something else can be made a book', async () => {
+  const user = await openDetails();
+  await user.press(button('Change type. Product purchase'));
+  await user.press(button('Book'));
+  await user.press(await findButton(/^Author/));
+  await user.type(currentTab().getByLabelText('Author'), 'Charles Darwin');
+  await user.press(button('Save'));
+  expect(button('Author, Charles Darwin')).toBeOnTheScreen();
+  expect(queryButton(/^Shop|^Total|^Warranty/)).toBeNull();
+});
+
 test('says that it is reading while it is', async () => {
   let finish = (_: TextLine[]) => {};
   readLines.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));

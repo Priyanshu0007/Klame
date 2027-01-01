@@ -46,6 +46,7 @@ test.each<[PaperKind, string]>([
   ['purchase', 'Warranty ends 12 Mar 2028'],
   ['service', 'Guarantee ends 12 Mar 2028'],
   ['insurance', 'Policy ends 12 Mar 2028'],
+  ['government', 'Document expires 12 Mar 2028'],
 ])('for a %s it says "%s"', (kind, title) => {
   const [reminder] = remindersFor([paperWith(kind, { end: '2028-03-12' })], now);
   expect(reminder.title).toBe(title);
@@ -79,4 +80,14 @@ test('the phone keeps few, so it gets the 50 soonest', () => {
   const documents = ends.map((end, i) => purchase(end, `paper-${i}`)).reverse();
   const ids = remindersFor(documents, now).map((reminder) => reminder.documentId);
   expect(ids).toEqual(Array.from({ length: 50 }, (_, i) => `paper-${i}`));
+});
+
+test('a government document is called by its title', () => {
+  const lines = { title: 'Trade Licence', from: 'Government of Delhi', end: '2028-03-12' };
+  const [reminder] = remindersFor([paperWith('government', lines)], now);
+  expect(reminder.body).toBe('Trade Licence, Government of Delhi, Scan');
+});
+
+test.each<PaperKind>(['assignment', 'book', 'newspaper', 'other'])('a paper that is one of %s has no end', (kind) => {
+  expect(remindersFor([paperWith(kind, { end: '2028-03-12', due: '2028-03-12' })], now)).toEqual([]);
 });

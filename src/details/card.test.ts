@@ -73,3 +73,23 @@ test('papers that were deleted are not counted, and the last one takes the card 
 test('papers that say nothing have no card', () => {
   expect(cardOf(card(['1']), [scan('1', { kind: 'other', lines: {} })], today)).toBeNull();
 });
+
+test('a paper with a title is called by it, and not by who made it', () => {
+  const details: PaperDetails = {
+    kind: 'book',
+    lines: {
+      title: { value: 'Gitanjali', sure: true },
+      author: { value: 'Rabindranath Tagore', sure: true },
+      from: { value: 'Macmillan', sure: true },
+    },
+  };
+  expect(cardOf(card(['1']), [scan('1', details)], today)).toMatchObject({
+    title: 'Gitanjali',
+    note: 'by Rabindranath Tagore',
+  });
+});
+
+test('what the card is called is not said twice', () => {
+  const details: PaperDetails = { kind: 'book', lines: { title: { value: 'Gitanjali', sure: false } } };
+  expect(cardOf(card(['1']), [scan('1', details)], today)).toMatchObject({ title: 'Gitanjali', note: '1 to check' });
+});

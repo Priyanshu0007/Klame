@@ -2,7 +2,7 @@ import type { ReadingState } from '@/store/reading-slice';
 import type { VaultDocument } from '@/store/types';
 
 import type { Day } from './days';
-import { leftToCheck, saysAnything, summaryOf } from './show';
+import { leftToCheck, saysAnything, summaryOf, titleOf } from './show';
 
 export type Card = {
   isReading: boolean;
@@ -28,8 +28,9 @@ export function cardOf({ card, papers }: ReadingState, documents: VaultDocument[
   if (read.length === 0) return null;
   if (only?.details) {
     const toCheck = leftToCheck(only.details);
-    const note = [summaryOf(only.details, today), toCheck > 0 && `${toCheck} to check`].filter(Boolean);
-    const title = only.details.lines.from?.value || only.name;
+    const title = titleOf(only.details) || only.details.lines.from?.value || only.name;
+    const summary = summaryOf(only.details, today);
+    const note = [summary !== title && summary, toCheck > 0 && `${toCheck} to check`].filter(Boolean);
     return { isReading: false, title, note: note.join(', ') || null, paper: only.id };
   }
   const toCheck = read.filter(({ details }) => details && leftToCheck(details) > 0).length;

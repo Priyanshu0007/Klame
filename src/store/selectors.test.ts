@@ -124,6 +124,15 @@ describe('search', () => {
     expect(ids(selectSearch(read, 'croma invoices'))).toEqual(['1']);
     expect(ids(selectSearch(read, '0098812'))).toEqual(['2']);
   });
+  test('finds a book by its title or its author', () => {
+    const lines = {
+      title: { value: 'Gitanjali', sure: true },
+      author: { value: 'Rabindranath Tagore', sure: true },
+    };
+    const read = stateWith([folder('a')], [doc('1', { details: { kind: 'book', lines } }), doc('2')]);
+    expect(ids(selectSearch(read, 'gitanjali'))).toEqual(['1']);
+    expect(ids(selectSearch(read, 'tagore'))).toEqual(['1']);
+  });
   test('an empty query returns nothing', () => expect(selectSearch(state, '  ')).toEqual([]));
 });
 

@@ -63,6 +63,37 @@ describe('the summary', () => {
     expect(summaryOf(details('other', { date: '2026-03-12' }), today)).toBe('12 Mar 2026');
   });
 
+  test('of a government document says that it expires, as it covers nothing', () => {
+    const valid = (end: string) => summaryOf(details('government', { end }), today);
+    expect(valid('2029-04-10')).toBe('Valid until 10 Apr 2029');
+    expect(valid('2027-01-31')).toBe('Expires in 30 days');
+    expect(valid('2027-01-02')).toBe('Expires tomorrow');
+    expect(valid('2027-01-01')).toBe('Expires today');
+    expect(valid('2026-12-31')).toBe('Expired 31 Dec 2026');
+    expect(summaryOf(details('government', { date: '2026-04-10', length: 'P3Y' }), today)).toBe('Valid until 10 Apr 2029');
+    expect(summaryOf(details('government', { title: 'Notification', date: '2026-04-10' }), today)).toBe('Issued 10 Apr 2026');
+  });
+
+  test('of an assignment is when it is due', () => {
+    expect(summaryOf(details('assignment', { title: 'Essay', due: '2027-01-20' }), today)).toBe('Due 20 Jan 2027');
+    expect(summaryOf(details('assignment', { from: 'Delhi University' }), today)).toBe('Delhi University');
+  });
+
+  test('of a book is who wrote it', () => {
+    expect(summaryOf(details('book', { title: 'Gitanjali', author: 'Rabindranath Tagore' }), today)).toBe('by Rabindranath Tagore');
+    expect(summaryOf(details('book', { title: 'Gitanjali', from: 'Macmillan' }), today)).toBe('Macmillan');
+  });
+
+  test('of a newspaper is its day', () => {
+    expect(summaryOf(details('newspaper', { from: 'Behar Herald', date: '2019-10-15' }), today)).toBe('15 Oct 2019');
+  });
+
+  test('is the title when nothing else is known', () => {
+    expect(summaryOf(details('book', { title: 'Gitanjali' }), today)).toBe('Gitanjali');
+    expect(summaryOf(details('newspaper', { from: 'Behar Herald' }), today)).toBe('Behar Herald');
+    expect(summaryOf(details('other', { title: 'Class 10 Mathematics' }), today)).toBe('Class 10 Mathematics');
+  });
+
   test('is nothing when there is nothing to say', () => {
     expect(summaryOf(details('other', {}), today)).toBeNull();
     expect(summaryOf(details('purchase', { from: 'Croma', total: '' }), today)).toBeNull();
@@ -93,4 +124,29 @@ test('counts what is left to check, of the lines that show', () => {
   expect(leftToCheck(details('purchase', { from: 'Croma', date: '2026-03-12', total: '₹5' }, ['from', 'total']))).toBe(2);
   expect(leftToCheck(details('other', { from: 'Croma', date: '2026-03-12' }, ['from']))).toBe(0);
   expect(leftToCheck(details('purchase', { from: '' }, ['from']))).toBe(0);
+});
+
+describe('in a list, what has a title is named', () => {
+  const row = (...of: Parameters<typeof details>) => rowSummaryOf(details(...of), today);
+
+  test('by it, before what matters', () => {
+    expect(row('book', { title: 'Gitanjali', author: 'Rabindranath Tagore' })).toBe('Gitanjali, by Rabindranath Tagore');
+    expect(row('government', { title: 'Trade Licence', end: '2029-04-10' })).toBe('Trade Licence, valid until 10 Apr 2029');
+    expect(row('assignment', { title: 'Essay', due: '2027-01-20' })).toBe('Essay, due 20 Jan 2027');
+    expect(row('newspaper', { from: 'Behar Herald', date: '2019-10-15' })).toBe('Behar Herald, 15 Oct 2019');
+  });
+
+  test('once, when nothing else is known', () => {
+    expect(row('book', { title: 'Gitanjali' })).toBe('Gitanjali');
+  });
+
+  test('and has to be checked when either of them does', () => {
+    expect(row('book', { title: 'Gitanjali', author: 'Tagore' }, ['title'])).toBe('Gitanjali, by Tagore, check this');
+    expect(row('book', { title: 'Gitanjali', author: 'Tagore' }, ['author'])).toBe('Gitanjali, by Tagore, check this');
+  });
+
+  test('without one, only what matters is said', () => {
+    expect(row('government', { end: '2029-04-10' })).toBe('Valid until 10 Apr 2029');
+    expect(row('purchase', { from: 'Croma', date: '2026-03-12' })).toBe('12 Mar 2026');
+  });
 });

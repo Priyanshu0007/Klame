@@ -78,8 +78,9 @@ export const selectSearch = createSelector(
     const folderNames = new Map(folders.map((f) => [f.id, fold(f.name)]));
     return documents
       .filter((d) => {
-        const { from, number } = d.details?.lines ?? {};
-        const text = [fold(d.name), folderNames.get(d.folderId), from && fold(from.value), number && fold(number.value)].join(' ');
+        const { title, author, from, number } = d.details?.lines ?? {};
+        const read = [title, author, from, number].map((line) => line && fold(line.value));
+        const text = [fold(d.name), folderNames.get(d.folderId), ...read].join(' ');
         return words.every((word) => text.includes(word));
       })
       .sort(comparators.newest);
