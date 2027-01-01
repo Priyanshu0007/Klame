@@ -73,8 +73,8 @@
 - **Scan or add**: use the camera, or pick PDFs and photos from the system file picker.
 - **One movement**: a folder opens into its list, and a paper opens out of its row, without a cut between screens.
 - **A real reader**: pinch or double tap to zoom, swipe between pages, pull down to close.
-- **Reads your papers**: finds the shop, the date, the total and the end of a warranty, on the phone itself, and reminds you before a warranty or policy ends.
-- **Search**: finds papers by their name, their folder's name, the shop or a policy number, and ignores accents.
+- **Reads your papers**: finds the shop, the date, the total and the end of a warranty, on the phone itself, and reminds you before a warranty or policy ends. It knows government documents, assignments, books and newspapers too.
+- **Search**: finds papers by their name, their folder's name, the shop, a title, an author or a policy number, and ignores accents.
 - **Your own cloud**: optional sync through iCloud on iPhone and Google Drive on Android.
 - **Works offline**: every paper stays on the phone, with or without sync.
 - **Light and dark**: follows the phone, or your choice in Settings.
@@ -101,13 +101,17 @@ After a paper is saved, the app reads it and works out what kind it is and what 
 | Bill | Company, date, due date, amount |
 | Insurance | Insurer, policy number, start, end |
 | Service or repair | Company, date, total, guarantee, covered until |
-| Other paper | Date, total |
+| Government document | Name, office that issued it, number, date, how long it is valid, valid until |
+| Assignment | Title, school, course code, due date |
+| Book | Title, author, publisher |
+| Newspaper | Name, date |
+| Other paper | Title, date, total |
 
-- A card says what was read, such as "Croma, Covered until 12 Mar 2028". The same line stands below the paper in lists, and on the paper itself.
+- A card says what was read, such as "Croma, Covered until 12 Mar 2028" or "Gitanjali, by Rabindranath Tagore". The same line stands below the paper in lists, and on the paper itself.
 - Tap it there to see every line, correct it or change the type. What you enter is never replaced.
 - Nothing is guessed: what is not found stays empty, and what is uncertain says "Check this", in lists and reminders too.
 - A warranty is filled in only when the paper states how long it lasts or when it ends.
-- A reminder comes 30 days before a warranty, guarantee or policy ends, or a week before if less time is left. The app asks to send notifications only once there is something to remind you of.
+- A reminder comes 30 days before a warranty, guarantee or policy ends or a government document expires, or a week before if less time is left. The app asks to send notifications only once there is something to remind you of.
 - Papers that were added before, or by an older version, have a "Read details" button.
 
 Text is found by Vision on iOS and ML Kit on Android. The rules that make sense of it are in `src/details`, and look for English words in Latin script. They read the first five pages.
@@ -252,7 +256,7 @@ Unit tests sit next to the code they cover.
 | Scan | The camera, with automatic capture |
 | Edges · Review | Correct, order and name pages before saving |
 | Recent | What you opened or added last, by day |
-| Search | Papers by their name, their folder's, the shop or a policy number |
+| Search | Papers by their name, their folder's, the shop, a title, an author or a policy number |
 | Settings | Space used, sync, appearance, default sort, "Delete everything" |
 
 ---

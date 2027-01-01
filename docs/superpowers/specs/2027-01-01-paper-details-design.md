@@ -2,6 +2,8 @@
 
 Approved by the user on 2027-01-01, with "yes write the build plan, for both android and ios and features around it and how we will be showing that specific data after capturing and processing". They had asked for invoice detection that finds "information like purchase date, warranty upto", depending on the type of invoice, and for "all at on device". The section "How it is shown" was added for that last message and is our proposal.
 
+Later that day they asked for government documents, assignments, books and newspapers too, and that each "should work differently". What each of those shows is our proposal.
+
 **Why (our reading):** to know whether something is still covered without opening the paper, and to hear about it before the cover ends.
 
 ## What it does
@@ -15,7 +17,11 @@ Approved by the user on 2027-01-01, with "yes write the build plan, for both and
 | Bill | Company, bill date, due date, amount |
 | Insurance | Insurer, policy number, start, end |
 | Service or repair | Company, date, total, guarantee length, covered until |
-| Anything else | Date, total |
+| Government document | Name, office that issued it, number, date, how long it is valid, valid until |
+| Assignment | Title, school, course code, due date |
+| Book | Title, author, publisher |
+| Newspaper | Name, date |
+| Anything else | Title, date, total |
 
 - The paper's screen opens them in a sheet:
 
@@ -31,8 +37,8 @@ Covered until    12 Mar 2028
 
 - Tap a line to correct it. Change picks another type and reads the paper again for that type.
 - Papers from before this version offer "Read details" instead.
-- Search also finds the shop, company, insurer and policy number.
-- One reminder comes 30 days before a warranty, guarantee or policy ends. Tapping it opens the paper.
+- Search also finds the shop, company, insurer, title, author and policy number.
+- One reminder comes 30 days before a warranty, guarantee or policy ends, or a government document expires. Tapping it opens the paper.
 
 ## How it is shown
 
@@ -51,8 +57,13 @@ The line says what matters most for the type:
 |---|---|
 | Purchase, service, insurance | "Covered until 12 Mar 2028", in the last 30 days "Cover ends in 12 days", afterwards "Cover ended 12 Mar 2028" |
 | Bill | "₹2,140 due 5 Apr 2026" |
+| Government document | "Valid until 10 Apr 2029", in the last 30 days "Expires in 12 days", afterwards "Expired 10 Apr 2029". Without an end, "Issued 10 Apr 2026" |
+| Assignment | "Due 20 Jan 2027" |
+| Book | "by Rabindranath Tagore" |
+| Newspaper | "15 Oct 2019" |
 | No end or due date known, or another type | "₹54,990 on 12 Mar 2026", or the one of the two that is known |
 
+- What has a title is called by it: in lists as "Gitanjali, by Rabindranath Tagore", and on the card above the line. A newspaper's title is its name.
 - Several papers added together share one card: "3 papers read", with "1 to check" below. It opens Recent.
 - Tapping the card of one paper opens that paper with its sheet.
 - When nothing was found the card just goes, the row stays as it is today, and the paper's bar says "Add details".
@@ -68,7 +79,7 @@ The line says what matters most for the type:
 
 ## Not in this version
 
-Due date reminders for bills, totals per month, lists of single items on an invoice, renaming or moving papers by what they say, searching the full text, and scripts other than Latin. The words it looks for, such as "Invoice date", are English.
+Due date reminders for bills and assignments, totals per month, lists of single items on an invoice, renaming or moving papers by what they say, searching the full text, and scripts other than Latin. The words it looks for, such as "Invoice date", are English.
 
 **It would be a failure if** people trusted a wrong date. So an empty line is better than a wrong one, and "Check this" is used freely.
 
@@ -89,6 +100,8 @@ paper saved ─► draw its pages ─► recognise text ─► rules ─► deta
 - **One way in:** PDF pages are drawn and recognised too, even when the PDF contains text. Android can read that text only from version 15, and the rules need to know where words are, so that "Total" is matched with the amount beside it.
 - **How much:** the first 5 pages, one paper at a time.
 - **Dates:** 03/04/2026 can be read two ways. Other dates on the paper decide, then its currency or tax words, then the phone's region. If only the region decided, it says "Check this".
+- **Titles:** the largest text in the upper half of the first page. Other text nearly as large, or a larger line that may be missing, makes it "Check this". The name of a newspaper is often drawn, so it is looked for in the small print too, and then has to be checked.
+- **Type:** words that only one type has count three times as much as others. A book needs a title page or the page with its ISBN, as a page from inside a book says nothing about it. A newspaper is known by how many lines a page has.
 - **Stored** in the paper's record: the type, and for each line its value, whether it is certain, and whether the user entered it. Days are stored as `2026-03-12`, not as a moment, so they do not shift between time zones.
 
 ### Sync
