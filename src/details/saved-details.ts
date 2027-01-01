@@ -1,5 +1,5 @@
 import { toDay } from './days';
-import { kinds, type Line, type LineKey, type PaperDetails, type PaperKind } from './types';
+import { kinds, lineTypes, type Line, type LineKey, type PaperDetails, type PaperKind } from './types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -9,18 +9,7 @@ function isDay(value: string) {
   return parts !== undefined && toDay(parts[0], parts[1], parts[2]) !== null;
 }
 const isLength = (value: string) => /^P\d{1,3}[YMD]$/.test(value);
-const isText = () => true;
-
-const checks: Record<LineKey, (value: string) => boolean> = {
-  from: isText,
-  number: isText,
-  date: isDay,
-  due: isDay,
-  start: isDay,
-  total: isText,
-  length: isLength,
-  end: isDay,
-};
+const checks = { day: isDay, length: isLength, text: () => true };
 
 /**
  * Details from another phone. Null when it knows of none, and undefined when it cannot say: its app is
@@ -34,8 +23,8 @@ export function readSavedDetails(value: unknown): PaperDetails | null | undefine
 
   const known: PaperDetails['lines'] = {};
   for (const [key, line] of Object.entries(lines)) {
-    if (!Object.hasOwn(checks, key)) continue;
-    if (!isLine(line, checks[key as LineKey])) return undefined;
+    if (!Object.hasOwn(lineTypes, key)) continue;
+    if (!isLine(line, checks[lineTypes[key as LineKey]])) return undefined;
     const { value: text, sure, mine } = line;
     known[key as LineKey] = { value: text, sure, ...(mine === true && { mine }) };
   }

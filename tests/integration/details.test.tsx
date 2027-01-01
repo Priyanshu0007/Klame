@@ -1,0 +1,158 @@
+import { fireEvent, userEvent } from '@testing-library/react-native';
+import TextReader, { type TextLine } from 'text-reader';
+
+import { paper, purchaseText } from '@/details/test-paper';
+import { doc } from '@/store/test-fixtures';
+
+import { currentTab, renderApp } from '../support/render-app';
+
+const button = (name: string | RegExp) => currentTab().getByRole('button', { name });
+const findButton = (name: string | RegExp) => currentTab().findByRole('button', { name });
+const queryButton = (name: string | RegExp) => currentTab().queryByRole('button', { name });
+
+const readLines = jest.mocked(TextReader.readLines);
+/** A new paper for each test, as the text of the last one is remembered. */
+let made = 0;
+
+// Always the last day of 2026, so that what is covered now still is when these tests run later.
+const ahead = new Date(2026, 11, 31, 12).getTime() - Date.now();
+const realNow = Date.now.bind(Date);
+beforeEach(() => {
+  jest.spyOn(Date, 'now').mockImplementation(() => realNow() + ahead);
+  readLines.mockReset().mockResolvedValue(paper(purchaseText));
+});
+
+/** Opens a paper from before there were details. */
+async function openScan(parameters = '') {
+  const user = userEvent.setup();
+  const scan = doc(`scan-${++made}`, { name: 'Scan 24 Dec 2026', folderId: 'invoices' });
+  await renderApp({ url: `/document/${scan.id}${parameters}`, documents: [scan] });
+  return user;
+}
+
+/** Opens the sheet of the purchase, after it was read. */
+async function openDetails() {
+  const user = await openScan();
+  await user.press(button('Read details'));
+  await user.press(await findButton('Covered until 12 Mar 2028, 1 to check'));
+  return user;
+}
+
+test('a paper from before is read when asked, and then says what matters', async () => {
+  const user = await openScan();
+  await user.press(button('Read details'));
+  await user.press(await findButton('Covered until 12 Mar 2028, 1 to check'));
+  expect(currentTab().getByRole('header', { name: 'Product purchase' })).toBeOnTheScreen();
+  expect(button('Shop, Croma, Check this')).toBeOnTheScreen();
+  expect(button('Bought, 12 Mar 2026')).toBeOnTheScreen();
+  expect(button('Total, ₹54,990')).toBeOnTheScreen();
+  expect(button('Warranty, 2 years')).toBeOnTheScreen();
+  expect(button('Covered until, 12 Mar 2028, From the warranty')).toBeOnTheScreen();
+});
+
+test('says that it is reading while it is', async () => {
+  let finish = (_: TextLine[]) => {};
+  readLines.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  const user = await openScan();
+  await user.press(button('Read details'));
+  expect(button('Reading details…')).toBeDisabled();
+  finish(paper(purchaseText));
+  expect(await findButton(/^Covered until/)).toBeOnTheScreen();
+});
+
+test('correcting the day it was bought moves the end of the warranty', async () => {
+  const user = await openDetails();
+  await user.press(button('Bought, 12 Mar 2026'));
+  await fireEvent.changeText(currentTab().getByLabelText('Day'), '2026-03-13');
+  await user.press(button('Save'));
+  expect(button('Bought, 13 Mar 2026')).toBeOnTheScreen();
+  expect(button('Covered until, 13 Mar 2028, From the warranty')).toBeOnTheScreen();
+});
+
+test('an uncertain line can be confirmed or corrected', async () => {
+  const user = await openDetails();
+  await user.press(button('Shop, Croma, Check this'));
+  await user.press(button('It is right'));
+  expect(button('Shop, Croma')).toBeOnTheScreen();
+  expect(button('Covered until 12 Mar 2028')).toBeOnTheScreen();
+
+  await user.press(button('Shop, Croma'));
+  expect(queryButton('It is right')).toBeNull();
+  const shop = currentTab().getByLabelText('Shop');
+  await user.clear(shop);
+  expect(button('Save')).toBeDisabled();
+  await user.type(shop, 'Vijay Sales');
+  await user.press(button('Save'));
+  expect(button('Shop, Vijay Sales')).toBeOnTheScreen();
+});
+
+test('without a warranty there is no end, and the total counts', async () => {
+  const user = await openDetails();
+  await user.press(button('Warranty, 2 years'));
+  await user.press(button('Clear'));
+  expect(button('Warranty, Add')).toBeOnTheScreen();
+  expect(button('Covered until, Add')).toBeOnTheScreen();
+  expect(button('₹54,990 on 12 Mar 2026, 1 to check')).toBeOnTheScreen();
+});
+
+test('a warranty can be entered in months', async () => {
+  const user = await openDetails();
+  await user.press(button('Warranty, 2 years'));
+  const count = currentTab().getByLabelText('Warranty');
+  await user.clear(count);
+  await user.type(count, '0');
+  expect(button('Save')).toBeDisabled();
+  await user.clear(count);
+  await user.type(count, '18');
+  await user.press(currentTab().getByRole('radio', { name: 'Months' }));
+  await user.press(button('Save'));
+  expect(button('Warranty, 18 months')).toBeOnTheScreen();
+  expect(button('Covered until, 12 Sep 2027, From the warranty')).toBeOnTheScreen();
+});
+
+test('leaving a line without saving changes nothing', async () => {
+  const user = await openDetails();
+  await user.press(button('Total, ₹54,990'));
+  await user.type(currentTab().getByLabelText('Total'), '9');
+  await user.press(button('Back to details'));
+  expect(button('Total, ₹54,990')).toBeOnTheScreen();
+});
+
+test('another type shows its own lines, and keeps what was confirmed', async () => {
+  const user = await openDetails();
+  await user.press(button('Shop, Croma, Check this'));
+  await user.press(button('It is right'));
+  await user.press(button('Change type. Product purchase'));
+  await user.press(button('Bill'));
+  expect(currentTab().getByRole('header', { name: 'Bill' })).toBeOnTheScreen();
+  expect(await findButton('Amount, ₹54,990')).toBeOnTheScreen();
+  expect(button('Company, Croma')).toBeOnTheScreen();
+  expect(button('Due, Add')).toBeOnTheScreen();
+});
+
+test('a paper that cannot be read can still be filled in', async () => {
+  readLines.mockRejectedValue(new Error('damaged'));
+  const user = await openScan();
+  await user.press(button('Read details'));
+  await user.press(await findButton('Could not read this paper'));
+  await user.press(button('Total, Add'));
+  await user.type(currentTab().getByLabelText('Total'), '₹500');
+  await user.press(button('Save'));
+  expect(button('Total, ₹500')).toBeOnTheScreen();
+  await user.press(button('Close'));
+  expect(button('₹500')).toBeOnTheScreen();
+});
+
+test('a paper that says nothing offers to add details', async () => {
+  readLines.mockResolvedValue([]);
+  const user = await openScan();
+  await user.press(button('Read details'));
+  await user.press(await findButton('Add details'));
+  expect(currentTab().getByRole('header', { name: 'Other paper' })).toBeOnTheScreen();
+  expect(button('Date, Add')).toBeOnTheScreen();
+});
+
+test('a link can open a paper with its details', async () => {
+  await openScan('?details=1');
+  expect(await currentTab().findByRole('header', { name: 'Other paper' })).toBeOnTheScreen();
+});

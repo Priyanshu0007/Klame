@@ -1,10 +1,21 @@
 export type PaperKind = 'purchase' | 'bill' | 'insurance' | 'service' | 'other';
 export type LineKey = 'from' | 'number' | 'date' | 'due' | 'start' | 'total' | 'length' | 'end';
 
+/** How each line is written down: a `Day`, a `Length`, or text. */
+export const lineTypes: Record<LineKey, 'day' | 'length' | 'text'> = {
+  from: 'text',
+  number: 'text',
+  date: 'day',
+  due: 'day',
+  start: 'day',
+  total: 'text',
+  length: 'length',
+  end: 'day',
+};
+
 export type Line = {
   /**
-   * A `Day` for date, due, start and end, a `Length` for length, and text for the rest. Empty when the
-   * user removed it, which a later reading must not undo.
+   * As in `lineTypes`. Empty when the user removed it, which a later reading must not undo.
    */
   value: string;
   /** False for what has to be checked. */

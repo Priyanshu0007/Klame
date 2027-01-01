@@ -1,5 +1,5 @@
-import { addLength, daysBetween, formatDay, type Day } from './days';
-import { kinds, type Line, type LineKey, type PaperDetails } from './types';
+import { addLength, daysBetween, formatDay, formatLength, type Day } from './days';
+import { kinds, lineTypes, type Line, type LineKey, type PaperDetails } from './types';
 
 /** From here on, the days that are left say more than the date. */
 const SOON = 30;
@@ -9,6 +9,12 @@ const has = (details: PaperDetails, key: LineKey) => kinds[details.kind].lines.s
 /** What a line says, or nothing when it is empty or not a part of this kind of paper. */
 const valueOf = (details: PaperDetails, key: LineKey) =>
   (has(details, key) && details.lines[key]?.value) || undefined;
+
+/** A line's value, as it is written for people. */
+export function valueText(key: LineKey, value: string) {
+  const type = lineTypes[key];
+  return type === 'day' ? formatDay(value) : type === 'length' ? formatLength(value) : value;
+}
 
 /** The last day of a warranty, guarantee or policy: as stated, or worked out from how long it lasts. */
 export function endOf(details: PaperDetails): Line | undefined {

@@ -3,6 +3,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { DocumentScreen } from '@/screens/document';
 
 export default function DocumentRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <DocumentScreen id={id} />;
+  const { id, details } = useLocalSearchParams<{ id: string; details?: string }>();
+  return <DocumentScreen id={id} showDetails={details === '1'} />;
 }

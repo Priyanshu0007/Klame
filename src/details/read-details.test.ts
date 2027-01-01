@@ -1,5 +1,5 @@
 import { readDetails, type Reading } from './read-details';
-import { paper } from './test-paper';
+import { paper, purchaseText } from './test-paper';
 import type { LineKey } from './types';
 
 const reading: Reading = { today: '2026-12-31', monthFirst: false, rupees: 'no' };
@@ -8,21 +8,7 @@ const line = (text: string, key: LineKey, over: Partial<Reading> = {}) => read(t
 
 describe('whole papers', () => {
   test('a purchase', () => {
-    expect(
-      read(`
-# CROMA                         Tax Invoice
-Infiniti Retail Limited, 12 Linking Road, Mumbai 400050
-GSTIN: 27AAACI1234F1Z5
-Invoice No: INV-20931           Invoice Date: 12/03/2026
-Item                            Amount
-Samsung Washing Machine         ₹46,602
-CGST 9%                         ₹4,194
-SGST 9%                         ₹4,194
-Subtotal                        ₹46,602
-Grand Total                     ₹54,990
-Warranty: 2 years from date of purchase
-Return within 30 days with this invoice. Thank you for shopping.`)
-    ).toEqual({
+    expect(read(purchaseText)).toEqual({
       kind: 'purchase',
       lines: {
         from: { value: 'Croma', sure: false },

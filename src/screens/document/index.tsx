@@ -36,6 +36,9 @@ import { motion, paper, radius, space, type } from '@/theme';
 import { formatDate, formatSize } from '@/utils/format';
 import { onPageRead } from '@/utils/page-read';
 
+import { DetailsBar, detailsBarHeight } from './details-bar';
+import { DetailsSheet } from './details-sheet';
+
 const BAR_HEIGHT = 64;
 const SIDE_MARGIN = 12;
 const ACTIONS_HEIGHT = 56;
@@ -43,18 +46,24 @@ const ACTIONS_HEIGHT = 56;
 const NAME_GROWTH = 1.3;
 const DETAILS_GROWTH = 1.4;
 
-export function DocumentScreen({ id }: { id: string }) {
+type Props = {
+  id: string;
+  /** Opens what the paper says once the page has landed. */
+  showDetails?: boolean;
+};
+
+export function DocumentScreen({ id, showDetails = false }: Props) {
   const document = useAppSelector((state) => selectDocument(state, id));
   useLeaveWhenGone(!document);
-  return document ? <DocumentContents document={document} /> : null;
+  return document ? <DocumentContents document={document} showDetails={showDetails} /> : null;
 }
 
 const appear = FadeIn.delay(motion.page * 0.5).duration(motion.settle);
 const fade = { transitionProperty: 'opacity', transitionDuration: motion.settle } as const;
 
-type OpenSheet = 'more' | 'move' | 'rename' | null;
+type OpenSheet = 'details' | 'more' | 'move' | 'rename' | null;
 
-function DocumentContents({ document }: { document: VaultDocument }) {
+function DocumentContents({ document, showDetails }: { document: VaultDocument; showDetails: boolean }) {
   const { id } = document;
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -82,6 +91,12 @@ function DocumentContents({ document }: { document: VaultDocument }) {
     return () => clearTimeout(timer);
   }, [dispatch, id]);
 
+  useEffect(() => {
+    if (!showDetails) return;
+    const timer = setTimeout(() => setSheet('details'), motion.page + 80);
+    return () => clearTimeout(timer);
+  }, [showDetails]);
+
   // The page that was read last is the one to come back to.
   useEffect(
     () =>
@@ -97,7 +112,8 @@ function DocumentContents({ document }: { document: VaultDocument }) {
   const nameHeight = type.documentTitle.lineHeight * Math.min(window.fontScale, NAME_GROWTH);
   const detailsHeight = type.body.lineHeight * Math.min(window.fontScale, DETAILS_GROWTH);
   const below =
-    space.lg + nameHeight + space.xs + detailsHeight + space.lg + ACTIONS_HEIGHT + space.md + insets.bottom;
+    space.lg + nameHeight + space.xs + detailsHeight + space.lg +
+    detailsBarHeight(window.fontScale) + space.lg + ACTIONS_HEIGHT + space.md + insets.bottom;
   const areaTop = insets.top + BAR_HEIGHT;
   const areaHeight = Math.max(200, window.height - areaTop - below);
   const pageWidth = Math.min(window.width - SIDE_MARGIN * 2, areaHeight * document.pageRatio, 720);
@@ -259,6 +275,9 @@ function DocumentContents({ document }: { document: VaultDocument }) {
                   {folder ? `, in ${folder.name}` : ''}
                 </AppText>
               </View>
+              {(hasFile || document.details) && (
+                <DetailsBar document={document} color={text} onOpen={() => setSheet('details')} />
+              )}
               {hasFile && (
                 <View style={styles.actions}>
                   <View style={styles.share}>
@@ -291,6 +310,7 @@ function DocumentContents({ document }: { document: VaultDocument }) {
           </Animated.View>
         </Animated.View>
 
+        <DetailsSheet open={sheet === 'details'} document={document} onClose={close} />
         <Sheet open={sheet === 'more'} onClose={close}>
           <View style={styles.more}>
             <SheetRow title="Rename" icon="edit" onPress={() => setSheet('rename')} />
