@@ -64,6 +64,13 @@
           }
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "enableRemoteNotifications": false
+        }
+      ],
       "./plugins/strip-frameworks"
     ],
     "experiments": {

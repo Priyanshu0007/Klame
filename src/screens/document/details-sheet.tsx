@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { RoundButton } from '@/components/button';
+import { Button, RoundButton } from '@/components/button';
 import { PressScale } from '@/components/press-scale';
 import { Sheet } from '@/components/sheet';
 import { SheetRow } from '@/components/sheet-row';
@@ -10,6 +10,7 @@ import { readPaper } from '@/details';
 import { endOf, valueText } from '@/details/show';
 import { kinds, type LineKey, type PaperDetails, type PaperKind } from '@/details/types';
 import { haptics } from '@/haptics';
+import { useRemindersOff } from '@/reminders';
 import { useAppDispatch, useAppSelector } from '@/store';
 import type { VaultDocument } from '@/store/types';
 import { kindChosen, lineConfirmed, lineEdited } from '@/store/vault-slice';
@@ -125,7 +126,23 @@ function LineList({ document, details, onShow }: ListProps) {
       {lines.map(([key, label]) => (
         <LineRow key={key} label={label} {...shownLine(details, key)} onPress={() => onShow(key)} />
       ))}
+      <RemindersOff document={document} />
     </Scrolling>
+  );
+}
+
+/** Shown where a reminder would have come. */
+function RemindersOff({ document }: { document: VaultDocument }) {
+  const colors = useColors();
+  if (!useRemindersOff(document)) return null;
+  return (
+    <View style={[styles.off, { borderTopColor: colors.line }]}>
+      <AppText variant="rowName">Reminders are off</AppText>
+      <AppText variant="meta" tone="inkSecondary" style={styles.offText}>
+        To hear from Klame before this ends, turn on notifications in Settings.
+      </AppText>
+      <Button title="Open Settings" variant="quiet" onPress={() => void Linking.openSettings()} />
+    </View>
   );
 }
 
@@ -247,6 +264,8 @@ const styles = StyleSheet.create({
   value: { flex: 1 },
   left: { textAlign: 'left' },
   right: { textAlign: 'right' },
+  off: { gap: space.xs, paddingTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth },
+  offText: { marginBottom: space.md },
   partHeader: { flexDirection: 'row', alignItems: 'center', marginTop: space.md, marginBottom: space.lg },
   partTitle: { flex: 1, textAlign: 'center' },
   balance: { width: touchSize },

@@ -2,8 +2,8 @@ import { useRouter, type Href } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { cardOf } from '@/details/card';
-import { dayOf } from '@/details/days';
 import { useFullScreen } from '@/hooks/use-full-screen';
+import { useToday } from '@/hooks/use-today';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { cardClosed } from '@/store/reading-slice';
 import { selectDocuments } from '@/store/selectors';
@@ -26,7 +26,7 @@ export function ReadingCard() {
   const isUndoOffered = useAppSelector((state) => state.undo.folder !== null);
   const isHidden = useFullScreen() || isUndoOffered;
 
-  const card = cardOf(reading, documents, dayOf(Date.now()));
+  const card = cardOf(reading, documents, useToday());
   const isShown = card !== null && !isHidden;
   const result = isShown && !card.isReading ? [card.title, card.note].filter(Boolean).join(', ') : null;
 

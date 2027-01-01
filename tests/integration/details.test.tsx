@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { AppState } from 'react-native';
 import TextReader, { type TextLine } from 'text-reader';
 
 import { paper, purchaseText } from '@/details/test-paper';
@@ -159,6 +160,21 @@ test('a paper that says nothing offers to add details', async () => {
 test('a link can open a paper with its details', async () => {
   await openScan('?details=1');
   expect(await currentTab().findByRole('header', { name: 'Other paper' })).toBeOnTheScreen();
+});
+
+test('the days that are left are right again when the app comes back a day later', async () => {
+  const end = { value: '2027-01-10', sure: true };
+  const scan = doc(`scan-${++made}`, { folderId: 'invoices', details: { kind: 'insurance', lines: { end } } });
+  jest.mocked(AppState.addEventListener).mockClear();
+  await renderApp({ url: '/folder/invoices', documents: [scan] });
+  expect(currentTab().getByText('Cover ends in 10 days')).toBeOnTheScreen();
+  jest.spyOn(Date, 'now').mockImplementation(() => realNow() + ahead + 24 * 60 * 60 * 1000);
+  await act(async () => {
+    for (const [event, listener] of jest.mocked(AppState.addEventListener).mock.calls) {
+      if (event === 'change') listener('active');
+    }
+  });
+  expect(currentTab().getByText('Cover ends in 9 days')).toBeOnTheScreen();
 });
 
 describe('after papers are added', () => {

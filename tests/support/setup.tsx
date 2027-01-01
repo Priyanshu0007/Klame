@@ -48,6 +48,7 @@ jest.mock('expo-splash-screen', () => ({
 }));
 jest.mock('expo-file-system', () => require('@/files/test-file-system'));
 jest.mock('@expo/ui/community/datetime-picker', () => require('./date-picker'));
+jest.mock('expo-notifications', () => require('./notifications'));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('pdf-pages', () => ({

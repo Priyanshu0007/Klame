@@ -7,6 +7,7 @@ import { NameField } from '@/components/name-field';
 import { SegmentedControl } from '@/components/segmented-control';
 import { dayOf, splitDay, splitLength, type Day, type Length } from '@/details/days';
 import { lineTypes, type Line, type LineKey } from '@/details/types';
+import { useToday } from '@/hooks/use-today';
 import { space, useColors, useIsDark } from '@/theme';
 
 import { PART_HEADER, Scrolling } from './scrolling';
@@ -30,7 +31,8 @@ type Props = {
 /** Corrects, confirms or clears one line of a paper. */
 export function EditLine({ label, lineKey, line, suggestion, onSave }: Props) {
   const kind = lineTypes[lineKey];
-  const start = line?.value || suggestion || (kind === 'day' ? dayOf(Date.now()) : '');
+  const today = useToday();
+  const start = line?.value || suggestion || (kind === 'day' ? today : '');
   const [value, setValue] = useState(start);
   const trimmed = value.trim();
   const isRight = line?.value && !line.sure && trimmed === line.value;

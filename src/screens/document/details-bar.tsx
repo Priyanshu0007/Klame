@@ -4,8 +4,8 @@ import { AppText } from '@/components/app-text';
 import { Icon } from '@/components/icon';
 import { PressScale } from '@/components/press-scale';
 import { readPaper } from '@/details';
-import { dayOf } from '@/details/days';
 import { leftToCheck, summaryOf } from '@/details/show';
+import { useToday } from '@/hooks/use-today';
 import { useAppSelector } from '@/store';
 import type { VaultDocument } from '@/store/types';
 import { folderInk, radius, space, type } from '@/theme';
@@ -24,11 +24,12 @@ type Props = { document: VaultDocument; color: string; onOpen: () => void };
 export function DetailsBar({ document, color, onOpen }: Props) {
   const { id, details } = document;
   const { fontScale } = useWindowDimensions();
+  const today = useToday();
   const progress = useAppSelector((state) => state.reading.papers[id]);
   const isReading = progress === 'waiting' || progress === 'reading';
   const isNew = !details && !isReading && progress !== 'failed';
   const toCheck = details && !isReading ? leftToCheck(details) : 0;
-  const summary = details && summaryOf(details, dayOf(Date.now()));
+  const summary = details && summaryOf(details, today);
 
   const title = isReading
     ? 'Reading details…'

@@ -6,10 +6,10 @@ import ReanimatedSwipeable, {
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
-import { dayOf } from '@/details/days';
 import { summaryOf } from '@/details/show';
 import { fileUri } from '@/files/vault-files';
 import { haptics } from '@/haptics';
+import { useToday } from '@/hooks/use-today';
 import { store, useAppDispatch, useAppSelector } from '@/store';
 import { selectFolder } from '@/store/selectors';
 import type { VaultDocument } from '@/store/types';
@@ -102,7 +102,8 @@ export function DocumentRowPreview({ document }: { document: VaultDocument }) {
 }
 
 function RowText({ document, showFolder }: Pick<Props, 'document' | 'showFolder'>) {
-  const summary = document.details && summaryOf(document.details, dayOf(Date.now()));
+  const today = useToday();
+  const summary = document.details && summaryOf(document.details, today);
   return (
     <View style={styles.text}>
       <AppText variant="rowName" numberOfLines={2}>

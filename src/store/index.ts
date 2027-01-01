@@ -99,6 +99,17 @@ export const onItemsChanged = (quiet: number, callback: () => void) =>
     },
   });
 
+/** As `onItemsChanged`, but also for what came from other phones. */
+export const onVaultChanged = (quiet: number, callback: () => void) =>
+  persistence.startListening({
+    predicate: (_, current, previous) => current.vault !== previous.vault,
+    effect: async (_, { cancelActiveListeners, delay }) => {
+      cancelActiveListeners();
+      await delay(quiet);
+      callback();
+    },
+  });
+
 persistence.startListening({
   predicate: (_, current, previous) => needsSaving(current, previous),
   effect: async (_, { cancelActiveListeners, delay }) => {
