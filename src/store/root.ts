@@ -1,5 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
+import { readingReducer } from './reading-slice';
 import { scanReducer } from './scan-slice';
 import { settingsReducer } from './settings-slice';
 import { syncReducer } from './sync-slice';
@@ -14,6 +15,7 @@ export const rootReducer = combineReducers({
   sync: syncReducer,
   syncStatus: syncStatusReducer,
   undo: undoReducer,
+  reading: readingReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;

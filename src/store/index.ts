@@ -18,7 +18,7 @@ import { loadState, recordsWereLost, saveState } from './persistence';
 import { documentsToKeep } from './remove-folder';
 import { rootReducer, type RootState } from './root';
 import { everythingErased, itemsChanged, syncForgotten } from './sync-slice';
-import { vaultCleared } from './vault-slice';
+import { documentsAdded, vaultCleared } from './vault-slice';
 
 const SAVE_DELAY = 250;
 
@@ -81,10 +81,28 @@ export function deleteVault(everywhere: boolean) {
   clearCopies();
 }
 
+/** Calls back with the papers that were added on this phone. Returns a way to stop. */
+export const onPapersAdded = (callback: (ids: string[]) => void) =>
+  persistence.startListening({
+    actionCreator: documentsAdded,
+    effect: ({ payload }) => callback(payload.map(({ id }) => id)),
+  });
+
 /** Calls back once things have been quiet for `quiet` milliseconds. Returns a way to stop. */
 export const onItemsChanged = (quiet: number, callback: () => void) =>
   persistence.startListening({
     actionCreator: itemsChanged,
+    effect: async (_, { cancelActiveListeners, delay }) => {
+      cancelActiveListeners();
+      await delay(quiet);
+      callback();
+    },
+  });
+
+/** As `onItemsChanged`, but also for what came from other phones. */
+export const onVaultChanged = (quiet: number, callback: () => void) =>
+  persistence.startListening({
+    predicate: (_, current, previous) => current.vault !== previous.vault,
     effect: async (_, { cancelActiveListeners, delay }) => {
       cancelActiveListeners();
       await delay(quiet);

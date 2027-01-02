@@ -47,12 +47,16 @@ jest.mock('expo-splash-screen', () => ({
   hide: jest.fn(),
 }));
 jest.mock('expo-file-system', () => require('@/files/test-file-system'));
+jest.mock('@expo/ui/community/datetime-picker', () => require('./date-picker'));
+jest.mock('expo-notifications', () => require('./notifications'));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('pdf-pages', () => ({
   __esModule: true,
   default: { renderPage: jest.fn(async () => ({ width: 1200, height: 1600 })), getPageCount: jest.fn(async () => 1) },
 }));
+// Finds nothing, unless a test says what the paper says.
+jest.mock('text-reader', () => ({ __esModule: true, default: { readLines: jest.fn(async () => []) } }));
 jest.mock('cloud-access', () => ({
   __esModule: true,
   default: { getICloudAccount: jest.fn(), isICloudAccount: jest.fn(), getICloudUploads: jest.fn() },

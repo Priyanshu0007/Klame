@@ -43,8 +43,8 @@ export function mergeItems(
     if ('folder' in item) {
       folders.set(id, { ...folders.get(id), ...item.folder });
     } else {
-      const { folder, ...details } = item.document;
-      documents.set(id, withOwnDetails(details, item.page, documents.get(id)));
+      const { folder, ...paper } = item.document;
+      documents.set(id, withOwnParts(paper, item.page, documents.get(id)));
       if (folder && !remembered.has(folder.id)) remembered.set(folder.id, folder);
     }
     merged[item.key] = { stamp: item.stamp };
@@ -68,12 +68,14 @@ export function mergeItems(
 }
 
 /** When it was opened, and the picture of its first page, are this phone's own. */
-const withOwnDetails = (
-  details: Omit<VaultDocument, 'page' | 'openedAt'>,
+const withOwnParts = (
+  { details, ...paper }: Omit<DocumentRecord, 'folder'>,
   page: string | null,
   known: VaultDocument | undefined
 ): VaultDocument => ({
-  ...details,
+  ...paper,
   page: known?.page ?? page,
   openedAt: known?.openedAt ?? null,
+  // The other phone has an older Klame, or did not read it yet. That is no reason to lose them here.
+  details: details ?? known?.details,
 });

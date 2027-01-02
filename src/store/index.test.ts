@@ -8,7 +8,7 @@ import { themeSet } from './settings-slice';
 import { itemsChanged, syncTurnedOn } from './sync-slice';
 import { doc, folder, scanPage, stateWith } from './test-fixtures';
 import { undoEnded } from './undo-slice';
-import { documentRemoved, documentRenamed, folderAdded } from './vault-slice';
+import { documentRemoved, documentRenamed, documentsAdded, folderAdded, vaultSynced } from './vault-slice';
 
 const mockSaved = new Map<string, string>();
 const mockWrite = jest.fn((key: string, value: string) => void mockSaved.set(key, value));
@@ -225,4 +225,16 @@ test('sync hears about changes once they stop', async () => {
   store.dispatch(itemsChanged({}));
   await jest.advanceTimersByTimeAsync(1000);
   expect(changed).toHaveBeenCalledTimes(1);
+});
+
+test('tells when papers are added here, but not when they come from another phone', () => {
+  const { store, onPapersAdded } = startApp();
+  const added = jest.fn();
+  const stop = onPapersAdded(added);
+  store.dispatch(documentsAdded([doc('1'), doc('2')]));
+  expect(added.mock.calls).toEqual([[['1', '2']]]);
+  store.dispatch(vaultSynced({ folders: [folder('a')], documents: [doc('3')], versions: {} }));
+  stop();
+  store.dispatch(documentsAdded([doc('4')]));
+  expect(added).toHaveBeenCalledTimes(1);
 });

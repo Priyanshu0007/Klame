@@ -1,3 +1,5 @@
+import type { PaperDetails } from '@/details/types';
+
 import {
   selectFolderSummaries,
   selectMonthGroups,
@@ -105,6 +107,31 @@ describe('search', () => {
   test('every word must match somewhere', () => {
     expect(ids(selectSearch(state, 'car serv'))).toEqual(['2']);
     expect(selectSearch(state, 'car resume')).toEqual([]);
+  });
+  test('finds a paper by its shop or its policy number', () => {
+    const details = (key: 'from' | 'number', value: string): PaperDetails => ({
+      kind: 'insurance',
+      lines: { [key]: { value, sure: false } },
+    });
+    const read = stateWith(
+      [folder('a', { name: 'Invoices' })],
+      [
+        doc('1', { name: 'Scan 24 Dec 2026', details: details('from', 'Croma') }),
+        doc('2', { name: 'Scan 25 Dec 2026', details: details('number', 'AC/2026/0098812') }),
+      ]
+    );
+    expect(ids(selectSearch(read, 'croma'))).toEqual(['1']);
+    expect(ids(selectSearch(read, 'croma invoices'))).toEqual(['1']);
+    expect(ids(selectSearch(read, '0098812'))).toEqual(['2']);
+  });
+  test('finds a book by its title or its author', () => {
+    const lines = {
+      title: { value: 'Gitanjali', sure: true },
+      author: { value: 'Rabindranath Tagore', sure: true },
+    };
+    const read = stateWith([folder('a')], [doc('1', { details: { kind: 'book', lines } }), doc('2')]);
+    expect(ids(selectSearch(read, 'gitanjali'))).toEqual(['1']);
+    expect(ids(selectSearch(read, 'tagore'))).toEqual(['1']);
   });
   test('an empty query returns nothing', () => expect(selectSearch(state, '  ')).toEqual([]));
 });

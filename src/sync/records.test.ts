@@ -1,3 +1,4 @@
+import type { PaperDetails } from '@/details/types';
 import { doc, folder } from '@/store/test-fixtures';
 
 import { readDocument, readFolder, writeRecord } from './records';
@@ -17,8 +18,25 @@ test('a paper is written with its folder, and without what only this phone knows
   const { page, openedAt, ...details } = vault.documents[0];
   expect(readDocument(writeRecord(vault, 'document.1'), '1')).toEqual({
     ...details,
+    details: null,
     folder: { id: 'a', name: 'Car', color: 'sky', createdAt: 3 },
   });
+});
+
+const read: PaperDetails = {
+  kind: 'purchase',
+  kindMine: true,
+  lines: {
+    from: { value: 'Croma', sure: true, mine: true },
+    date: { value: '2026-03-12', sure: false },
+    length: { value: 'P2Y', sure: true },
+    total: { value: '', sure: true, mine: true },
+  },
+};
+
+test('details go along with the paper', () => {
+  const documents = [doc('1', { details: read })];
+  expect(readDocument(writeRecord({ ...vault, documents }, 'document.1'), '1').details).toEqual(read);
 });
 
 const changed = (changes: object) =>
@@ -46,6 +64,32 @@ test.each([
   [{ mimeType: 1 }],
 ])('a paper with %j is refused', (changes) => {
   expect(() => readDocument(changed(changes), '1')).toThrow();
+});
+
+test.each([
+  [undefined],
+  ['Croma'],
+  [{}],
+  [{ kind: 'toString', lines: {} }],
+  [{ kind: 'purchase' }],
+  [{ kind: 'purchase', lines: { date: '2026-03-12' } }],
+  [{ kind: 'purchase', lines: { date: { value: '12 March', sure: true } } }],
+  [{ kind: 'purchase', lines: { date: { value: '2026-02-30', sure: true } } }],
+  [{ kind: 'purchase', lines: { length: { value: 'P2W', sure: true } } }],
+  [{ kind: 'purchase', lines: { total: { value: 5, sure: true } } }],
+  [{ kind: 'purchase', lines: { total: { value: '₹5' } } }],
+])('a paper whose details are %j is still a paper, with none of its own', (details) => {
+  const paper = readDocument(changed({ details }), '1');
+  expect(paper.name).toBe('Bill');
+  expect(paper.details).toBeUndefined();
+});
+
+test('a line that only a later version of the app knows is left out', () => {
+  const details = { kind: 'bill', lines: { total: { value: '₹5', sure: true }, tax: { value: '₹1', sure: true } } };
+  expect(readDocument(changed({ details }), '1').details).toEqual({
+    kind: 'bill',
+    lines: { total: { value: '₹5', sure: true } },
+  });
 });
 
 test('a paper whose own folder cannot be read is still a paper', () => {

@@ -1,3 +1,4 @@
+import type { PaperDetails } from '@/details/types';
 import { doc, folder } from '@/store/test-fixtures';
 
 import { changedKeys, isNewer, newStamp, timeOf, versionOf } from './versions';
@@ -55,4 +56,16 @@ test('sorting a folder, opening a paper and drawing its first page are not chang
     documents: [doc('1', { openedAt: 9, page: null })],
   };
   expect(changedKeys(before, after)).toEqual([]);
+});
+
+test('changed details are a change, but the same ones read again are not', () => {
+  const details = (total: string): PaperDetails => ({
+    kind: 'other',
+    lines: { total: { value: total, sure: true } },
+  });
+  const vault = (read?: PaperDetails) => ({ folders: [], documents: [doc('1', { details: read })] });
+  const change = [{ key: 'document.1', deleted: false }];
+  expect(changedKeys(vault(), vault(details('₹5')))).toEqual(change);
+  expect(changedKeys(vault(details('₹5')), vault(details('₹6')))).toEqual(change);
+  expect(changedKeys(vault(details('₹5')), vault(details('₹5')))).toEqual([]);
 });

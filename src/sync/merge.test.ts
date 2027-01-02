@@ -1,3 +1,4 @@
+import type { PaperDetails } from '@/details/types';
 import { doc, folder } from '@/store/test-fixtures';
 import type { Folder, VaultDocument } from '@/store/types';
 
@@ -32,6 +33,29 @@ test('a newer version replaces the details and keeps what belongs to this phone'
   expect(merged.folders).toEqual([folder('a', { name: 'Car', color: 'sky', sort: 'name' })]);
   expect(merged.documents).toEqual([doc('1', { name: 'Bill', openedAt: 7 })]);
   expect(merged.versions).toEqual({ 'folder.a': { stamp: '11-b' }, 'document.1': { stamp: '11-b' } });
+});
+
+describe('details', () => {
+  const details: PaperDetails = { kind: 'bill', lines: { total: { value: '₹5', sure: true } } };
+  const mergedWith = (theirs: PaperDetails | null | undefined) => {
+    const known = { ...vault, documents: [doc('1', { details })] };
+    const item = incomingDoc('11-b', doc('1', { name: 'Bill' }));
+    if ('document' in item) item.document.details = theirs;
+    return mergeItems(known, versions, [item], 100).documents[0];
+  };
+
+  test('newer ones replace those of this phone', () => {
+    const newer: PaperDetails = { kind: 'bill', lines: {} };
+    expect(mergedWith(newer)).toMatchObject({ name: 'Bill', details: newer });
+  });
+
+  test('a phone that renames a paper before it was read there takes none away', () => {
+    expect(mergedWith(null)).toMatchObject({ name: 'Bill', details });
+  });
+
+  test('a phone with an older Klame, which writes none, takes none away', () => {
+    expect(mergedWith(undefined)).toMatchObject({ name: 'Bill', details });
+  });
 });
 
 test('an older version changes nothing, deleted or not', () => {

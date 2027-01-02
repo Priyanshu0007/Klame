@@ -19,6 +19,13 @@ test('saving then loading returns the same state', () => {
   expect(loadState(storage, true)).toEqual({ vault, settings, sync });
 });
 
+test('details are kept, and papers from before there were any still load', () => {
+  const storage = memoryStorage();
+  const read = doc('2', { details: { kind: 'bill', lines: { due: { value: '2026-04-05', sure: false } } } });
+  saveState(storage, stateWith([folder('a')], [doc('1'), read]));
+  expect(loadState(storage, true).vault?.documents).toEqual([doc('1'), read]);
+});
+
 test('sync goes on after the app starts again', () => {
   const storage = memoryStorage();
   const sync = {

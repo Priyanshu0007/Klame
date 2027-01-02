@@ -6,6 +6,7 @@ import { everythingErased } from '@/store/sync-slice';
 import { doc, folder, stateWith } from '@/store/test-fixtures';
 import type { Folder, VaultDocument } from '@/store/types';
 import {
+  detailsRead,
   documentMoved,
   documentRemoved,
   documentRenamed,
@@ -175,6 +176,7 @@ test('changes made on one phone show up on the other', async () => {
   await two.sync();
 
   two.dispatch(documentRenamed({ id: '1', name: 'Bill' }));
+  two.dispatch(detailsRead({ id: '2', details: { kind: 'other', lines: { total: { value: '₹5', sure: true } } } }));
   two.dispatch(documentMoved({ id: '2', folderId: 'car' }));
   two.dispatch(documentRemoved('3'));
   await two.sync();
@@ -182,7 +184,7 @@ test('changes made on one phone show up on the other', async () => {
   expect(one.vault()).toMatchObject({
     documents: [
       { id: '1', name: 'Bill', folderId: 'invoices' },
-      { id: '2', folderId: 'car' },
+      { id: '2', folderId: 'car', details: { kind: 'other', lines: { total: { value: '₹5', sure: true } } } },
     ],
   });
   // One record for each paper and folder, a deletion, and two papers. Nothing old is left lying around.

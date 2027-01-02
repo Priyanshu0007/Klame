@@ -1,4 +1,5 @@
 import { BottomSheetProvider } from '@swmansion/react-native-bottom-sheet';
+import { useRouter } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
@@ -10,16 +11,23 @@ import { Provider } from 'react-redux';
 import { BootProvider } from '@/boot';
 import { TabBarVeil } from '@/boot/tab-bar-veil';
 import { KeyboardProvider } from '@/components/keyboard-provider';
+import { ReadingCard } from '@/components/reading-card';
 import { UndoToast } from '@/components/undo-toast';
+import { startReading } from '@/details';
 import { prepareHaptics } from '@/haptics';
 import { useFullScreen } from '@/hooks/use-full-screen';
+import { startReminders } from '@/reminders';
 import { store, useAppSelector } from '@/store';
 import { startSync } from '@/sync';
 import { useColors, useIsDark } from '@/theme';
 import { searchShown } from '@/utils/open-search';
 
 export default function RootLayout() {
+  const router = useRouter();
+
+  useEffect(startReading, []);
   useEffect(startSync, []);
+  useEffect(() => startReminders(router), [router]);
   useEffect(prepareHaptics, []);
 
   return (
@@ -57,6 +65,7 @@ function Navigation() {
       <BottomSheetProvider>
         <BootProvider>
           <Tabs />
+          <ReadingCard />
           <UndoToast />
           {Platform.OS === 'ios' && <TabBarVeil />}
         </BootProvider>

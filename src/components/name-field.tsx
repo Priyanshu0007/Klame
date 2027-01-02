@@ -1,4 +1,4 @@
-import { StyleSheet, TextInput } from 'react-native';
+import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
 
 import { space, type, useColors, useIsDark } from '@/theme';
 
@@ -7,9 +7,9 @@ type Props = {
   value: string;
   onChangeText: (text: string) => void;
   onSubmit: () => void;
-};
+} & Pick<TextInputProps, 'keyboardType' | 'maxLength'>;
 
-export function NameField({ label, value, onChangeText, onSubmit }: Props) {
+export function NameField({ label, value, onChangeText, onSubmit, keyboardType, maxLength = 120 }: Props) {
   const colors = useColors();
   return (
     <TextInput
@@ -21,7 +21,8 @@ export function NameField({ label, value, onChangeText, onSubmit }: Props) {
       onSubmitEditing={onSubmit}
       autoFocus
       selectTextOnFocus
-      maxLength={120}
+      maxLength={maxLength}
+      keyboardType={keyboardType}
       returnKeyType="done"
       clearButtonMode="while-editing"
       keyboardAppearance={useIsDark() ? 'dark' : 'light'}

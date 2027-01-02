@@ -1,3 +1,5 @@
+import type { PaperDetails } from '@/details/types';
+
 export type FolderColor = 'gold' | 'fern' | 'tomato' | 'sky' | 'lilac' | 'stone';
 export type SortKey = 'newest' | 'oldest' | 'name' | 'largest';
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -26,4 +28,6 @@ export type VaultDocument = {
   size: number;
   addedAt: number;
   openedAt: number | null;
+  /** What the paper says. Missing when it was never read. */
+  details?: PaperDetails;
 };

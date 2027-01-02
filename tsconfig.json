@@ -17,6 +17,9 @@
       ],
       "cloud-access": [
         "./modules/cloud-access"
+      ],
+      "text-reader": [
+        "./modules/text-reader"
       ]
     },
     "types": [
